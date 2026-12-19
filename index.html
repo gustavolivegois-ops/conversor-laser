@@ -53,6 +53,7 @@ h1{font-size:26px;line-height:1.15;font-weight:800;margin:2px 0 4px;letter-spaci
 <nav class="tabs" role="tablist" aria-label="Seções">
   <button role="tab" id="t-conv" aria-selected="true" aria-controls="p-conv" data-p="conv">Conversão</button>
   <button role="tab" id="t-c6" aria-selected="false" aria-controls="p-c6" data-p="c6">Máquina 6 eixos</button>
+  <button role="tab" id="t-sug" aria-selected="false" aria-controls="p-sug" data-p="sug">Sugestões</button>
 </nav>
 <style>
 .grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px}
@@ -371,6 +372,43 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--acc);font-size:14px}
     </div>
   </div>
 </section>
+<section id="p-sug" role="tabpanel" aria-labelledby="t-sug" hidden>
+  <div class="box" style="max-width:640px">
+    <h2>Sugestões</h2>
+    <p style="margin:0 0 6px;color:var(--mute);font-size:14px">Tem uma ideia ou encontrou um problema no conversor? Escreva aqui que a mensagem chega direto para a equipe Smart3DX.</p>
+    <form id="sugf">
+      <div class="row">
+        <div><label for="sgn">Seu nome (opcional)</label><input id="sgn" type="text" autocomplete="name"></div>
+        <div><label for="sge">Seu e-mail (opcional)</label><input id="sge" type="text" inputmode="email" autocomplete="email"></div>
+      </div>
+      <label for="sgt">Sugestão</label>
+      <textarea id="sgt" rows="7" required placeholder="Descreva sua sugestão"></textarea>
+      <div class="btns"><button class="b" id="sgo" type="submit">Enviar sugestão</button></div>
+      <div id="sgs" role="status" style="color:var(--mute);font-size:13px;margin-top:10px;min-height:1.4em"></div>
+    </form>
+  </div>
+</section>
+<script>
+(function(){
+  var TO='gustavolivegois@gmail.com', f=document.getElementById('sugf'), st=document.getElementById('sgs'), b=document.getElementById('sgo');
+  function v(id){return document.getElementById(id).value.trim();}
+  f.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var msg=v('sgt'); if(!msg){st.textContent='Escreva a sugestão antes de enviar.';return;}
+    var nome=v('sgn'), mail=v('sge');
+    b.disabled=true; st.textContent='Enviando...';
+    try{
+      var r=await fetch('https://formsubmit.co/ajax/'+TO,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({_subject:'Sugestão - Conversor Laser Smart3DX',_template:'table',_captcha:'false',nome:nome||'(não informado)',email:mail||'(não informado)',sugestao:msg})});
+      var j=await r.json().catch(function(){return {};});
+      if(r.ok && String(j.success)!=='false'){st.textContent='Sugestão enviada. Obrigado!';f.reset();}
+      else throw new Error(j.message||'falha');
+    }catch(err){
+      st.innerHTML='Não foi possível enviar agora. <a href="mailto:'+TO+'?subject='+encodeURIComponent('Sugestão - Conversor Laser Smart3DX')+'&body='+encodeURIComponent(msg+(nome?'\n\n'+nome:''))+'" style="color:var(--acc)">Enviar pelo seu e-mail</a>.';
+    }finally{b.disabled=false;}
+  });
+})();
+</script>
 </main>
 <script type="text/plain" id="sample">
 $$ -----------------------------------------------------------------
