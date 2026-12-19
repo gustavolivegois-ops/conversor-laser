@@ -348,7 +348,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--acc);font-size:14px}
         <div id="kdrop" tabindex="0" role="button" aria-label="Escolher arquivo NC"><b>Solte o .NC aqui</b><br>ou clique para escolher</div>
         <input id="kfile" type="file" hidden>
         <details><summary>Colar o NC em texto</summary><textarea id="kpaste" rows="5" placeholder="Cole aqui o programa NC com eixo C"></textarea></details>
-        <div class="btns"><button class="b" id="kgo" type="button">Ler</button><button class="b g" id="kex" type="button">Exemplo do tubo</button><button class="b g" id="kuse" type="button">NC da aba Ler NC</button></div>
+        <div class="btns"><button class="b" id="kgo" type="button">Ler</button><button class="b g" id="kex" type="button">Exemplo do tubo</button><button class="b g" id="kuse" type="button">NC da Conversão</button></div>
         <div id="kst" role="status"></div>
         <div class="kpis" id="kkpi" style="margin-top:8px"></div>
         <div id="kmsg"></div>
@@ -1946,9 +1946,9 @@ lst.onclick = e => {
   $('kgo').onclick = () => { const p = $('kpaste').value.trim(); if (p) load(p, 'texto colado'); else if (txt) load(txt, name); else $('kst').textContent = 'Escolha um arquivo NC ou cole o texto.'; };
   $('kex').onclick = () => { P.auto = true; $('kauto').checked = true; sv(); load(sampleC6(), 'exemplo: tubo D60 com eixo C'); };
   $('kuse').onclick = () => {
-    const l = $('lst'), t = l ? [...l.children].map(s => s.textContent).join('\n') : '';
-    if (!t.trim()) { $('kst').textContent = 'Abra um programa na aba Ler NC primeiro.'; return; }
-    load(t, (($('lstt') || {}).textContent || 'NC da aba Ler NC').replace(/^Programa · /, ''));
+    const l = $('pv'), t = l ? [...l.children].map(s => s.textContent).join('\n') : '';
+    if (!t.trim()) { $('kst').textContent = 'Converta um APT na aba Conversão primeiro.'; return; }
+    load(t, (($('nctit') || {}).textContent || 'NC da Conversão'));
   };
 }
 })();
