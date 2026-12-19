@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conversor APT para Mazak laser 3D</title>
+<meta name="claude:search" content="Conversor que transforma o APT source do Delmia em programa NC para a Mazak Space Gear 510 Mk2, laser 3D de 5 eixos com cabeçote A/B, e leitor de NC que simula o programa em 3D. O cabeçote mostra o feixe ligando e desligando pelos M22/M23 e subprogramas, com a linha do NC acompanhando o movimento. Uma aba de máquina 6 eixos mostra o pórtico, o cabeçote A/B e uma placa de 3 castanhas girando o tubo no eixo C. Roda no navegador, com parâmetros editáveis e tema claro ou escuro.">
+<meta name="autoRefresh" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+(function(){try{var t=localStorage.getItem('fanuc-theme');if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme',matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}})()
+</script>
+<style>
+:root{--bg:#edf1f5;--panel:#fff;--ink:#0f1d33;--mute:#5a6b80;--line:#d5dde6;--acc:#1d5fd1;--accT:#fff;--las:#e0462a;--warn:#a35f00;--ok:#1b7a45;--sh:0 1px 2px rgba(15,29,51,.06),0 8px 24px -12px rgba(15,29,51,.18);--soft:#f3f6fa;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="dark"]{--bg:#0d1520;--panel:#141f2c;--ink:#e6edf5;--mute:#8fa1b5;--line:#25364a;--acc:#6aa5ff;--accT:#0b1420;--las:#ff6a4d;--warn:#e6ae52;--ok:#62c98a;--sh:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.7);--soft:#101a26;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:radial-gradient(900px 340px at 85% -80px,color-mix(in srgb,var(--las) 13%,transparent),transparent);background-repeat:no-repeat;color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 56px}
+[hidden]{display:none!important}
+code{font:12px "IBM Plex Mono",monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;gap:14px;align-items:flex-start}
+.logo{flex:none;width:46px;height:46px;border-radius:12px;background:var(--acc);color:var(--accT);display:grid;place-items:center;box-shadow:var(--sh)}
+.logo svg{width:28px;height:28px}
+h1{font-size:26px;line-height:1.15;font-weight:800;margin:2px 0 4px;letter-spacing:-.01em}
+.tag{display:inline-block;font:500 11.5px "IBM Plex Mono",monospace;color:var(--las);border:1px solid color-mix(in srgb,var(--las) 45%,transparent);border-radius:99px;padding:1px 8px;margin-left:8px;vertical-align:middle}
+.sub{margin:0;color:var(--mute);font-size:14.5px;max-width:72ch}
+.ib{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh);cursor:pointer}
+.ib:hover{border-color:var(--acc);color:var(--acc)}
+.ib svg{width:20px;height:20px}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:0 0 20px;box-shadow:var(--sh)}
+.tabs button{border:0;border-radius:9px;padding:9px 18px;background:transparent;color:var(--mute);font:600 15px Archivo,sans-serif;cursor:pointer;min-height:40px}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--accT)}
+@media(max-width:820px){main{padding:16px 14px 40px}h1{font-size:22px}.logo,.tag{display:none}}
+</style>
+<header class="top">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1.5 7h-5z"/><path d="M10 10l2 5 2-5"/><path d="M12 15v3"/><path d="M7 21h10"/><path d="M9 18.5l-2 1.5M15 18.5l2 1.5"/></svg></div>
+    <div>
+      <h1>Conversor APT → Mazak laser 3D<span class="tag">SPACE GEAR 510 MK2</span></h1>
+      <p class="sub">Lê o APT source do Delmia e gera o programa NC da Mazak no padrão do 1701-3D. A aba Ler NC abre qualquer programa da máquina e simula o cabeçote, com o feixe ligando e desligando pelos M22/M23.</p>
+    </div>
+  </div>
+  <button class="ib" id="theme" type="button" aria-label="Alternar tema claro/escuro" title="Tema claro/escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</header>
+<nav class="tabs" role="tablist" aria-label="Seções">
+  <button role="tab" id="t-conv" aria-selected="true" aria-controls="p-conv" data-p="conv">Conversão</button>
+  <button role="tab" id="t-par" aria-selected="false" aria-controls="p-par" data-p="par">Parâmetros</button>
+  <button role="tab" id="t-sim" aria-selected="false" aria-controls="p-sim" data-p="sim">Simulação 3D</button>
+  <button role="tab" id="t-nc" aria-selected="false" aria-controls="p-nc" data-p="nc">Ler NC</button>
+  <button role="tab" id="t-c6" aria-selected="false" aria-controls="p-c6" data-p="c6">Máquina 6 eixos</button>
+</nav>
+<style>
+.grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--sh)}
+.box h2{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--mute);margin:0 0 14px}
+.stack{display:flex;flex-direction:column;gap:16px}
+label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin:10px 0 3px}
+select,input[type=number],input[type=text],textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:16px Archivo,sans-serif}
+textarea{font:13px/1.5 "IBM Plex Mono",monospace;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:10px 0 0;color:var(--ink);cursor:pointer}
+.chk input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--acc)}
+.chk small{display:block;color:var(--mute);font-size:13px}
+#drop{border:2px dashed var(--line);border-radius:12px;background:var(--soft);padding:24px 14px;text-align:center;cursor:pointer;color:var(--mute)}
+#drop:hover,#drop.on,#drop:focus-visible{border-color:var(--acc);color:var(--ink);outline:none}
+#drop b{color:var(--ink)}
+button.b{font:600 15px Archivo,sans-serif;border:0;border-radius:10px;padding:10px 16px;background:var(--acc);color:var(--accT);cursor:pointer;min-height:44px}
+button.b.g{background:transparent;color:var(--acc);border:1px solid var(--line)}
+button.b:disabled{opacity:.45;cursor:default}
+button.b:not(:disabled):hover{filter:brightness(1.08)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#st{color:var(--mute);font-size:13px;margin-top:10px;min-height:1.4em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:600 19px/1.25 "IBM Plex Mono",monospace;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{font-size:12.5px;color:var(--mute)}
+.kpi.l b{color:var(--las)}
+.msg{margin:12px 0 0;padding:9px 12px;border-left:3px solid var(--warn);background:var(--soft);border-radius:0 8px 8px 0;font-size:14px}
+.msg.ok{border-color:var(--ok)}
+.msg ul{margin:4px 0 0;padding-left:18px}
+.pvh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.pvh h2{margin:0}
+.pv{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 0;margin:0;font:12.5px/1.5 "IBM Plex Mono",monospace;white-space:pre;counter-reset:ln}
+.pv span{display:block;padding:0 12px}
+.pv span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:5ch;margin-right:12px;text-align:right;color:var(--mute);opacity:.7}
+.pv .c{color:var(--mute)}.pv .p{color:var(--las);font-weight:500}.pv .n{color:var(--acc);font-weight:500}.pv .a{color:var(--ok)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--acc);font-size:14px}
+.fl{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+</style>
+<section id="p-conv" role="tabpanel" aria-labelledby="t-conv">
+  <div class="grid">
+    <div class="stack">
+      <div class="box">
+        <h2>Arquivo APT</h2>
+        <div id="drop" tabindex="0" role="button" aria-label="Escolher arquivo APT"><b>Solte o .aptsource aqui</b><br>ou clique para escolher</div>
+        <input id="file" type="file" accept=".aptsource,.apt,.txt,.cl,.aptsrc" hidden>
+        <details><summary>Colar o APT em texto</summary><textarea id="paste" rows="6" placeholder="Cole aqui o conteúdo do APT source"></textarea></details>
+        <div class="row">
+          <div><label for="prg">Número do programa</label><input id="prg" type="number" min="1" max="9999" step="1"></div>
+          <div><label for="nome">Nome no cabeçalho</label><input id="nome" type="text" placeholder="do PARTNO"></div>
+        </div>
+        <label for="modo">Início e fim do corte</label>
+        <select id="modo">
+          <option value="auto">Automático (LASER/ON-OFF se existir)</option>
+          <option value="laser">Pelo LASER/ON e LASER/OFF</option>
+          <option value="geo">Pela geometria (padrão 1701)</option>
+        </select>
+        <label class="chk"><input id="subprog" type="checkbox"><span>Subprogramas M98<small>Como o 1701 original, com O0152 a O0155 no fim</small></span></label>
+        <label class="chk"><input id="rapcmp" type="checkbox"><span>Compactar rápidos<small>Só o último ponto antes do piercing</small></span></label>
+        <label class="chk"><input id="ppout" type="checkbox"><span>Comentários do PPRINT<small>Textos do Delmia como ( ... ) no NC</small></span></label>
+        <label class="chk"><input id="msys" type="checkbox"><span>Aplicar MSYS do Delmia<small>Leva as coordenadas para a origem do programa</small></span></label>
+        <div class="btns"><button class="b" id="go" type="button">Converter</button><button class="b g" id="ex" type="button">Usar exemplo</button></div>
+        <div id="st" role="status"></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="box">
+        <h2 id="rtit">Resumo</h2>
+        <div class="kpis" id="kpis"></div>
+        <div id="msgs"></div>
+      </div>
+      <div class="box">
+        <div class="pvh"><h2 id="nctit">Programa NC</h2><div class="btns" style="margin:0"><button class="b g" id="cp" type="button">Copiar</button><button class="b" id="dl" type="button">Baixar .NC</button></div></div>
+        <pre class="pv" id="pv" tabindex="0" aria-label="Programa NC gerado"></pre>
+        <p class="fl" id="fl"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media(max-width:860px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.blk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.blk,.row3{grid-template-columns:minmax(0,1fr)}}
+.blk label{margin-top:4px}
+</style>
+<section id="p-par" role="tabpanel" aria-labelledby="t-par" hidden>
+  <div class="pgrid">
+    <div class="box">
+      <h2>Cinemática e limites</h2>
+      <div class="row3">
+        <div><label for="amin">A mínimo (°)</label><input id="amin" type="number" step="1"></div>
+        <div><label for="amax">A máximo (°)</label><input id="amax" type="number" step="1"></div>
+        <div><label for="bmax">B máximo ± (°)</label><input id="bmax" type="number" step="1"></div>
+      </div>
+      <div class="row">
+        <div><label for="asign">Sentido do eixo A</label><select id="asign"><option value="1">Normal</option><option value="-1">Invertido</option></select></div>
+        <div><label for="bsign">Sentido do eixo B</label><select id="bsign"><option value="1">Normal</option><option value="-1">Invertido</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="angc">Troca p/ condição 4 (°/bloco)</label><input id="angc" type="number" step="0.1" min="0"></div>
+        <div><label for="tolv">Bico vertical abaixo de (°)</label><input id="tolv" type="number" step="0.001" min="0"></div>
+      </div>
+      <h2 style="margin-top:20px">Origem</h2>
+      <div class="row3">
+        <div><label for="ox">Desloc. X</label><input id="ox" type="number" step="0.001"></div>
+        <div><label for="oy">Desloc. Y</label><input id="oy" type="number" step="0.001"></div>
+        <div><label for="oz">Desloc. Z</label><input id="oz" type="number" step="0.001"></div>
+      </div>
+      <label class="chk"><input id="leadin1" type="checkbox"><span>1º movimento após o piercing é lead-in<small>Quando o APT não traz FEDRAT/APPROACH</small></span></label>
+      <label class="chk"><input id="ncomp" type="checkbox"><span>Posicionar Z separado de XY<small>Z primeiro se sobe, XY primeiro se desce (1701)</small></span></label>
+      <div class="btns"><button class="b g" id="reset" type="button">Restaurar padrão</button></div>
+      <p class="fl">Os parâmetros ficam guardados neste navegador.</p>
+    </div>
+    <div class="box">
+      <h2>Blocos do programa</h2>
+      <div class="blk">
+        <div><label for="head">Cabeçalho (após O)</label><textarea id="head" rows="9"></textarea></div>
+        <div><label for="tail">Fim (antes do M30)</label><textarea id="tail" rows="9"></textarea></div>
+        <div><label for="prc">Piercing (O0155)</label><textarea id="prc" rows="7"></textarea></div>
+        <div><label for="of">Desligar (O0152)</label><textarea id="of" rows="7"></textarea></div>
+        <div><label for="cl">Condição 4 · lenta (O0153)</label><textarea id="cl" rows="5"></textarea></div>
+        <div><label for="cc">Condição 1 · corte (O0154)</label><textarea id="cc" rows="5"></textarea></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.simbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;box-shadow:var(--sh)}
+.simbar input[type=range]{flex:1 1 220px;accent-color:var(--las);min-height:30px}
+.simbar .b{padding:8px 14px;min-height:40px}
+.simbar select{width:auto;padding:7px 8px}
+.vw{display:flex;gap:6px;flex-wrap:wrap}
+.vw button{font:500 13px Archivo,sans-serif;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;min-height:40px}
+.vw button:hover{border-color:var(--acc)}
+.cvw{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(1000px 600px at 50% 15%,#2b3d56,#0f1824 75%);height:clamp(420px,64vh,660px)}
+#c3,#c3n{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.hud{position:absolute;left:12px;top:12px;font:12.5px/1.45 "IBM Plex Mono",monospace;background:rgba(12,20,32,.82);color:#e6edf5;border:1px solid #2c3e55;border-radius:10px;padding:8px 11px;pointer-events:none;white-space:pre}
+.lg{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:4px;font:12.5px Archivo,sans-serif;color:#e6edf5;background:rgba(12,20,32,.82);border:1px solid #2c3e55;border-radius:10px;padding:8px 11px}
+.lg i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#9fb2c8;font-size:15px;text-align:center;padding:20px}
+.lz{position:absolute;right:12px;top:12px;font:700 13px "IBM Plex Mono",monospace;letter-spacing:.05em;padding:7px 13px;border-radius:99px;background:rgba(12,20,32,.82);color:#9fb2c8;border:1px solid #2c3e55;pointer-events:none;transition:background .15s,box-shadow .15s}
+.lz::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#5a6b80;margin-right:8px;vertical-align:1px}
+.lz.on{background:#d8391f;color:#fff;border-color:#ff8a70;box-shadow:0 0 22px rgba(255,90,60,.65)}
+.lz.on::before{background:#fff;box-shadow:0 0 8px #fff}
+</style>
+<section id="p-sim" role="tabpanel" aria-labelledby="t-sim" hidden>
+  <div class="simbar">
+    <button class="b" id="play" type="button" aria-label="Reproduzir">▶</button>
+    <input id="sl" type="range" min="0" max="1" value="1" aria-label="Posição na simulação">
+    <label style="margin:0" for="vel">Velocidade</label>
+    <select id="vel"><option value="1">1×</option><option value="4" selected>4×</option><option value="15">15×</option><option value="60">60×</option></select>
+    <div class="vw"><button type="button" data-v="fit" title="Centralizar o percurso na vista atual">Centralizar</button><button type="button" data-v="iso" title="Isométrica frente-direita">Iso FD</button><button type="button" data-v="iso2" title="Isométrica frente-esquerda">Iso FE</button><button type="button" data-v="iso3" title="Isométrica trás-esquerda">Iso TE</button><button type="button" data-v="iso4" title="Isométrica trás-direita">Iso TD</button><button type="button" data-v="xy">Topo XY</button><button type="button" data-v="xz">Frente XZ</button><button type="button" data-v="yz">Lado YZ</button></div>
+  </div>
+  <div class="cvw">
+    <canvas id="c3" aria-label="Simulação 3D do percurso do laser"></canvas>
+    <div class="hud" id="hud"></div>
+    <div class="lz" id="lz">LASER DESLIGADO</div>
+    <div class="lg"><span><i style="background:#ffb454"></i>Rápido</span><span><i style="background:#9aa7b6"></i>Descida do tracer</span><span><i style="background:#ff5a3c"></i>Corte (laser ligado)</span><span><i style="background:#b48cff"></i>Lead-in / lead-out</span><span><i style="background:#3ddc84;height:8px;width:8px;border-radius:50%"></i>Laser liga</span><span><i style="background:#e6edf5;height:8px;width:8px;border-radius:50%"></i>Laser desliga</span></div>
+    <div class="empty" id="emp">Converta um APT para ver o percurso.</div>
+  </div>
+</section>
+
+<style>
+.ncg{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.ncg{grid-template-columns:minmax(0,1fr)}}
+#dropn{border:2px dashed var(--line);border-radius:12px;background:var(--soft);padding:22px 14px;text-align:center;cursor:pointer;color:var(--mute)}
+#dropn:hover,#dropn.on,#dropn:focus-visible{border-color:var(--acc);color:var(--ink);outline:none}
+#dropn b{color:var(--ink)}
+#stn{color:var(--mute);font-size:13px;margin-top:10px;min-height:1.4em}
+#lst{max-height:440px;position:relative;cursor:pointer}
+#lst span.lon{box-shadow:inset 3px 0 0 var(--las);background:color-mix(in srgb,var(--las) 8%,transparent)}
+#lst span:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#lst span.cur{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+#p-nc .cvw{height:clamp(420px,72vh,740px)}
+#lstbox{position:relative}
+#lstbox.float{position:fixed;z-index:40;display:flex;flex-direction:column;overflow:hidden;border-color:var(--acc);box-shadow:0 18px 50px -12px rgba(0,0,0,.55)}
+#lstbox.float #lst{flex:1 1 auto;max-height:none;min-height:0}
+#lstbox.float .pvh{cursor:move;touch-action:none;user-select:none}
+#lstbox.lock{border-color:var(--line)}
+.rz{position:absolute;z-index:3;touch-action:none}
+.rz.n,.rz.s{left:10px;right:10px;height:8px}.rz.n{top:0}.rz.s{bottom:0}.rz.n,.rz.s{cursor:ns-resize}
+.rz.e,.rz.w{top:10px;bottom:10px;width:8px;cursor:ew-resize}.rz.e{right:0}.rz.w{left:0}
+.rz.ne,.rz.nw,.rz.se,.rz.sw{width:14px;height:14px}.rz.ne{top:0;right:0;cursor:nesw-resize}.rz.sw{bottom:0;left:0;cursor:nesw-resize}.rz.nw{top:0;left:0;cursor:nwse-resize}.rz.se{bottom:0;right:0;cursor:nwse-resize}
+#lstbox:not(.float) .rz:not(.s),#lstbox.lock .rz{display:none}
+#lstbox.lock .pvh{cursor:default}
+
+</style>
+<section id="p-nc" role="tabpanel" aria-labelledby="t-nc" hidden>
+  <div class="ncg">
+    <div class="stack">
+      <div class="box" id="nbox1">
+        <div class="pvh fph"><h2>Arquivo NC</h2></div>
+        <div id="dropn" tabindex="0" role="button" aria-label="Escolher arquivo NC"><b>Solte o .NC aqui</b><br>ou clique para escolher</div>
+        <input id="filen" type="file" hidden>
+        <details><summary>Colar o NC em texto</summary><textarea id="pasten" rows="6" placeholder="Cole aqui o programa NC"></textarea></details>
+        <div class="btns"><button class="b" id="gon" type="button">Ler NC</button><button class="b g" id="usen" type="button">Usar o NC convertido</button></div>
+        <div id="stn" role="status"></div>
+        <div class="kpis" id="kpisn" style="margin-top:8px"></div>
+        <div id="msgsn"></div>
+      </div>
+      <div class="box" id="lstbox">
+        <div class="pvh" id="lsth"><h2 id="lstt">Programa</h2><div class="vw"><button type="button" id="lpl" aria-label="Reproduzir" title="Reproduzir ou pausar a simulação">▶</button><button type="button" id="llk" hidden aria-pressed="false" title="Travar o painel nesta posição">Travar</button><button type="button" id="lfl" title="Soltar o painel para arrastar">Soltar</button></div></div>
+        <pre class="pv" id="lst" tabindex="0" aria-label="Programa NC"></pre>
+        <p class="fl">Faixa vermelha: linhas executadas com o laser ligado. Clique numa linha para levar o cabeçote até ela.</p>
+        <div class="rz n" data-d="n"></div><div class="rz s" data-d="s"></div><div class="rz e" data-d="e"></div><div class="rz w" data-d="w"></div><div class="rz ne" data-d="ne"></div><div class="rz nw" data-d="nw"></div><div class="rz se" data-d="se"></div><div class="rz sw" data-d="sw"></div>
+      </div>
+    </div>
+    <div>
+      <div class="simbar">
+        <button class="b" id="playn" type="button" aria-label="Reproduzir">▶</button>
+        <input id="sln" type="range" min="0" max="1" value="1" aria-label="Posição na simulação do NC">
+        <label style="margin:0" for="veln">Velocidade</label>
+        <select id="veln"><option value="1">1× (real)</option><option value="4" selected>4×</option><option value="15">15×</option><option value="60">60×</option></select>
+        <div class="vw"><button type="button" data-v="fit" title="Centralizar o percurso na vista atual">Centralizar</button><button type="button" data-v="iso" title="Isométrica frente-direita">Iso FD</button><button type="button" data-v="iso2" title="Isométrica frente-esquerda">Iso FE</button><button type="button" data-v="iso3" title="Isométrica trás-esquerda">Iso TE</button><button type="button" data-v="iso4" title="Isométrica trás-direita">Iso TD</button><button type="button" data-v="xy">Topo XY</button><button type="button" data-v="xz">Frente XZ</button><button type="button" data-v="yz">Lado YZ</button></div>
+      </div>
+      <div class="cvw">
+        <canvas id="c3n" aria-label="Simulação 3D do programa NC com o laser ligando e desligando no cabeçote"></canvas>
+        <div class="hud" id="hudn"></div>
+        <div class="lz" id="lzn">LASER DESLIGADO</div>
+        <div class="lg"><span><i style="background:#ffb454"></i>Rápido G00</span><span><i style="background:#9aa7b6"></i>Avanço sem laser</span><span><i style="background:#ff5a3c"></i>Corte (laser ligado)</span><span><i style="background:#3ddc84;height:8px;width:8px;border-radius:50%"></i>Laser liga (M22)</span><span><i style="background:#e6edf5;height:8px;width:8px;border-radius:50%"></i>Laser desliga (M23)</span></div>
+        <div class="empty" id="empn">Abra um programa NC para ver o percurso.</div>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+#p-c6 .c6g{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media(max-width:1000px){#p-c6 .c6g{grid-template-columns:minmax(0,1fr)}}
+#p-c6 .cvw{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(1100px 700px at 50% 10%,#2f425c,#0f1824 75%);height:clamp(500px,78vh,860px)}
+#kc{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#p-c6 .box{padding:16px}
+#p-c6 .simbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:12px;box-shadow:var(--sh)}
+#p-c6 .simbar input[type=range]{flex:1 1 200px;accent-color:var(--las);min-height:30px}
+#p-c6 .simbar .b{padding:8px 14px;min-height:40px}
+#p-c6 .simbar select{width:auto;padding:7px 8px}
+#p-c6 .kv{display:flex;gap:6px;flex-wrap:wrap}
+#p-c6 .kv button{font:500 13px Archivo,sans-serif;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;min-height:40px}
+#p-c6 .kv button:hover{border-color:var(--acc)}
+#p-c6 .tgl{display:flex;align-items:center;gap:6px;margin:0;font-size:13.5px;color:var(--ink);cursor:pointer}
+#p-c6 .tgl input{width:18px;height:18px;accent-color:var(--acc)}
+#kdrop{border:2px dashed var(--line);border-radius:12px;background:var(--soft);padding:18px 12px;text-align:center;cursor:pointer;color:var(--mute)}
+#kdrop:hover,#kdrop.on,#kdrop:focus-visible{border-color:var(--acc);color:var(--ink);outline:none}
+#kdrop b{color:var(--ink)}
+#kst{color:var(--mute);font-size:13px;margin-top:8px;min-height:1.3em}
+#klst{max-height:340px;position:relative;cursor:pointer;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:8px 0;margin:0;font:12.5px/1.5 "IBM Plex Mono",monospace;white-space:pre}
+#klst span{display:block;padding:0 10px}
+#klst span.lon{box-shadow:inset 3px 0 0 var(--las);background:color-mix(in srgb,var(--las) 8%,transparent)}
+#klst span:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+#klst span.cur{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+#khud{position:absolute;left:12px;top:12px;font:12.5px/1.45 "IBM Plex Mono",monospace;background:rgba(12,20,32,.82);color:#e6edf5;border:1px solid #2c3e55;border-radius:10px;padding:8px 11px;pointer-events:none;white-space:pre}
+#klz{position:absolute;right:12px;top:12px;font:700 13px "IBM Plex Mono",monospace;letter-spacing:.05em;padding:7px 13px;border-radius:99px;background:rgba(12,20,32,.82);color:#9fb2c8;border:1px solid #2c3e55;pointer-events:none}
+#klz.on{background:#d8391f;color:#fff;border-color:#ff8a70;box-shadow:0 0 22px rgba(255,90,60,.65)}
+#p-c6 .klg{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:3px;font:12.5px Archivo,sans-serif;color:#e6edf5;background:rgba(12,20,32,.82);border:1px solid #2c3e55;border-radius:10px;padding:8px 11px;pointer-events:none}
+#p-c6 .klg i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
+.fp.box{overflow:auto}
+.fp.float{position:fixed;z-index:40;display:flex;flex-direction:column;overflow:auto;border-color:var(--acc);box-shadow:0 18px 50px -12px rgba(0,0,0,.55);margin:0}
+.fp.float > pre{flex:1 1 auto;max-height:none!important;min-height:0}
+.fp.float .fph{cursor:move;touch-action:none;user-select:none}
+.fp.lock{border-color:var(--line)}.fp.lock .fph{cursor:default}
+.fp:not(.float) > .rz:not(.s),.fp.lock > .rz{display:none}
+.fp > .rz.s::after{content:"";position:absolute;left:50%;bottom:2px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line);opacity:.8}
+.fp > .rz.s:hover::after{background:var(--acc)}
+#kemp{position:absolute;inset:0;display:grid;place-items:center;color:#9fb2c8;font-size:15px;text-align:center;padding:20px}
+</style>
+<section id="p-c6" role="tabpanel" aria-labelledby="t-c6" hidden>
+  <div class="simbar">
+    <button class="b" id="kplay" type="button" aria-label="Reproduzir">▶</button>
+    <input id="ksl" type="range" min="0" max="1" value="1" aria-label="Posição na simulação 6 eixos">
+    <label style="margin:0" for="kvel">Velocidade</label>
+    <select id="kvel"><option value="1">1× (real)</option><option value="4" selected>4×</option><option value="15">15×</option><option value="60">60×</option></select>
+    <div class="kv"><button type="button" data-k="fd">Iso FD</button><button type="button" data-k="fe">Iso FE</button><button type="button" data-k="te">Iso TE</button><button type="button" data-k="td">Iso TD</button><button type="button" data-k="xy">Topo</button><button type="button" data-k="xz">Frente</button><button type="button" data-k="yz">Lado</button><button type="button" id="kctr">Centralizar</button></div>
+    <label class="tgl"><input id="kfol" type="checkbox">Seguir cabeçote</label>
+    <label class="tgl"><input id="kmq" type="checkbox" checked>Máquina</label>
+    <button type="button" class="b g" id="klay" title="Encaixar os painéis e voltar aos tamanhos originais">Restaurar layout</button>
+  </div>
+  <div class="c6g">
+    <div class="cvw">
+      <canvas id="kc" aria-label="Simulação da máquina laser 5 eixos com placa de 3 castanhas no eixo C"></canvas>
+      <div id="khud"></div>
+      <div id="klz">LASER DESLIGADO</div>
+      <div class="klg"><span><i style="background:#ffb454"></i>Rápido</span><span><i style="background:#9aa7b6"></i>Avanço sem laser</span><span><i style="background:#ff5a3c"></i>Corte</span><span><i style="background:#ffd34d"></i>Linha de referência C0</span><span><i style="background:#3ddc84;height:8px;width:8px;border-radius:50%"></i>Laser liga</span><span><i style="background:#e6edf5;height:8px;width:8px;border-radius:50%"></i>Laser desliga</span></div>
+      <div id="kemp" hidden></div>
+    </div>
+    <div class="stack">
+      <div class="box" id="kbox1">
+        <div class="pvh fph"><h2>Programa 6 eixos (X Y Z A B C)</h2></div>
+        <div id="kdrop" tabindex="0" role="button" aria-label="Escolher arquivo NC"><b>Solte o .NC aqui</b><br>ou clique para escolher</div>
+        <input id="kfile" type="file" hidden>
+        <details><summary>Colar o NC em texto</summary><textarea id="kpaste" rows="5" placeholder="Cole aqui o programa NC com eixo C"></textarea></details>
+        <div class="btns"><button class="b" id="kgo" type="button">Ler</button><button class="b g" id="kex" type="button">Exemplo do tubo</button><button class="b g" id="kuse" type="button">NC da aba Ler NC</button></div>
+        <div id="kst" role="status"></div>
+        <div class="kpis" id="kkpi" style="margin-top:8px"></div>
+        <div id="kmsg"></div>
+      </div>
+      <div class="box" id="kbox2">
+        <div class="pvh fph"><h2>Tubo e placa de 3 castanhas</h2></div>
+        <label class="chk"><input id="kauto" type="checkbox"><span>Ajustar o tubo ao programa<small>Diâmetro pelo raio dos pontos de corte, comprimento e face da placa pelo X</small></span></label>
+        <div class="row"><div><label for="kod">Diâmetro externo</label><input id="kod" type="number" step="0.1" min="1"></div><div><label for="kw">Parede</label><input id="kw" type="number" step="0.1" min="0.2"></div></div>
+        <div class="row"><div><label for="klen">Comprimento do tubo</label><input id="klen" type="number" step="1" min="10"></div><div><label for="kcx">X da face da placa</label><input id="kcx" type="number" step="1"></div></div>
+        <div class="row"><div><label for="kay">Eixo C em Y</label><input id="kay" type="number" step="0.1"></div><div><label for="kaz">Eixo C em Z</label><input id="kaz" type="number" step="0.1"></div></div>
+        <div class="row"><div><label for="kdx">Peça para fora da placa (mm)</label><input id="kdx" type="number" step="5"></div><div><label for="kdc">Giro da peça na placa (°)</label><input id="kdc" type="number" step="5"></div></div>
+        <label for="kcs">Sentido do eixo C</label><select id="kcs"><option value="1">Normal (regra da mão direita em +X)</option><option value="-1">Invertido</option></select>
+        <p class="fl">O eixo C gira em torno de X. As coordenadas do programa ficam no referencial da máquina, com o eixo do tubo em Y/Z acima. O cabeçote usa o sentido de A e B da aba Parâmetros. Avançar ou girar a peça na placa leva o programa junto, como um deslocamento de origem. Durante a simulação o laser abre o tubo: os contornos fechados caem e o corte de separação solta a ponta.</p>
+      </div>
+      <div class="box" id="kbox3">
+        <div class="pvh fph"><h2 id="klt">Programa</h2></div>
+        <pre id="klst" tabindex="0" aria-label="Programa NC 6 eixos"></pre>
+        <p class="fl">Faixa vermelha: laser ligado. Clique numa linha para levar a máquina até ela.</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<script type="text/plain" id="sample">
+$$ -----------------------------------------------------------------
+$$     Generated on terça-feira, 15 de dezembro de 2026 10:54:17
+$$     DELMIA APT VERSION 1.0
+$$ -----------------------------------------------------------------
+PARTNO Manufacturing Program.1
+CHANNEL/
+CATPROCESS/ncc-R1132104578329-00006624 - laser com pedestal
+PART_OPE/Part Operation.1
+PPTABLE/DELMIA_SGPOST.pptable
+MACHINE/5-axis Machine.2_NC Machine00006627
+CATPRODUCT/rms-R1132104578329-00006625 - NC Assembly_Manufacturing Prod$
+uct00006625
+SPINDL/MAXRPM,
+INITSTART/
+PPRINT Manufacturing Program.1
+PPRINT  Part Operation.1
+$$REPERE:Manufacturing Program.1
+MSYS/    1.00000,    0.00000,    0.00000, -182.15716,$
+    0.00000,    1.00000,    0.00000,   25.38610,$
+    0.00000,    0.00000,    1.00000,   41.01068
+SPINDL/NUM,
+VERSION3DX/6.429.0.22
+INITEND
+PPRINT OPERATION NAME : Tool Change.1
+PPRINT  Start generation of : Tool Change.1
+$$NC_ACTIVITY_HEADER
+MULTAX/ON
+$$ TOOLCHANGEBEGINNING
+CUTTER/  0.500000,  0.000000,  0.250000,  0.000000,  0.000000,$
+         0.000000,
+TLPOW/
+MODE/MILL
+TLCOM/
+TPRINT/T0 Laser Cutting Head_Tool Equipment00006628,T0 Laser Cutting He$
+ad_Tool Equipment00006628
+APRINT/T0 Laser Cutting Head_Tool Equipment00006628,
+ACOM/,
+LOADTL/1,OSETNO,0,LENGTH,   33.000000
+COOLNT/
+$$ TOOLCHANGEEND
+PPRINT  End of generation of : Tool Change.1
+OPTYPE/LASWAT_
+OPRINT/Cutting Operation.3
+PPRINT OPERATION NAME : Cutting Operation.3
+PPRINT  Start generation of : Cutting Operation.3
+$$ MILL TOOLPATH TYPE
+$$NC_ACTIVITY_HEADER
+RAPID
+GOTO  /   78.63732,  -52.65710,   26.38026, 0.000000, 0.000000, 1.000000
+FEDRAT/  300.0000,MMPM,APPROACH,100
+GOTO  /   78.63732,  -52.65710,  -23.61974, 0.000000, 0.000000, 1.000000
+LASER/ON
+FEDRAT/ 1000.0000,MMPM,MACHINING,100
+INTOL /    0.03000
+OUTTOL/    0.00000
+AUTOPS
+INDIRV/    0.00004,    1.00000,    0.00000
+TLON,GOFWD/      (CIRCLE/     76.47432,    -52.65702,    -23.61974,$
+       2.16300),ON,2,INTOF,$
+                   (LINE/     76.47432,    -52.65702,    -23.61974,$
+                              78.63732,    -52.65710,    -23.61974)
+LASER/OFF
+FEDRAT/ 1000.0000,MMPM,RETRACT,100
+GOTO  /   78.63732,  -52.65710,  -13.61974, 0.000000, 0.000000, 1.000000
+OPTYPE/5AXES_
+OPRINT/Multi-Axis Curve Machining.4
+TOLER/    0.030000
+COOLNT/
+FEEDOP/  300.000000, 1000.000000, 1000.000000,    0.100000
+FEEDUNT/MMPM
+PPRINT OPERATION NAME : Multi-Axis Curve Machining.4
+PPRINT  Start generation of : Multi-Axis Curve Machining.4
+$$NC_ACTIVITY_HEADER
+REFPT/1
+RAPID
+GOTO  /   55.14232,    6.73330,  -20.44474, 0.000000, 1.000000, 0.000000
+FEDRAT/  300.0000,MMPM,APPROACH,100
+GOTO  /   55.14232,  -13.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+LASER/ON
+FEDRAT/ 1000.0000,MMPM,MACHINING,100
+GOTO  /   55.14232,  -13.26670,  -28.06474, 0.000000, 1.000000, 0.000000
+GOTO  /   55.24370,  -13.26670,  -28.73737, 0.000000, 1.000000, 0.000000
+GOTO  /   55.53884,  -13.26670,  -29.35024, 0.000000, 1.000000, 0.000000
+GOTO  /   56.00152,  -13.26670,  -29.84888, 0.000000, 1.000000, 0.000000
+GOTO  /   56.59061,  -13.26670,  -30.18900, 0.000000, 1.000000, 0.000000
+GOTO  /   57.08421,  -13.26670,  -30.32125, 0.000000, 1.000000, 0.000000
+GOTO  /   57.59485,  -13.26670,  -30.34036, 0.000000, 1.000000, 0.000000
+GOTO  /   58.25803,  -13.26670,  -30.18900, 0.000000, 1.000000, 0.000000
+GOTO  /   58.84712,  -13.26670,  -29.84888, 0.000000, 1.000000, 0.000000
+GOTO  /   59.30980,  -13.26670,  -29.35024, 0.000000, 1.000000, 0.000000
+GOTO  /   59.60494,  -13.26670,  -28.73737, 0.000000, 1.000000, 0.000000
+GOTO  /   59.70632,  -13.26670,  -28.06474, 0.000000, 1.000000, 0.000000
+GOTO  /   59.70632,  -13.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+GOTO  /   59.60494,  -13.26670,  -19.77211, 0.000000, 1.000000, 0.000000
+GOTO  /   59.30980,  -13.26670,  -19.15924, 0.000000, 1.000000, 0.000000
+GOTO  /   58.84712,  -13.26670,  -18.66060, 0.000000, 1.000000, 0.000000
+GOTO  /   58.25803,  -13.26670,  -18.32049, 0.000000, 1.000000, 0.000000
+GOTO  /   57.59485,  -13.26670,  -18.16912, 0.000000, 1.000000, 0.000000
+GOTO  /   57.25379,  -13.26670,  -18.16912, 0.000000, 1.000000, 0.000000
+GOTO  /   56.59061,  -13.26670,  -18.32049, 0.000000, 1.000000, 0.000000
+GOTO  /   56.00152,  -13.26670,  -18.66060, 0.000000, 1.000000, 0.000000
+GOTO  /   55.53884,  -13.26670,  -19.15924, 0.000000, 1.000000, 0.000000
+GOTO  /   55.24370,  -13.26670,  -19.77211, 0.000000, 1.000000, 0.000000
+GOTO  /   55.14232,  -13.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+LASER/OFF
+FEDRAT/ 1000.0000,MMPM,RETRACT,100
+GOTO  /   55.14232,   -8.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+RAPID
+GOTO  /   61.99232,   -3.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+FEDRAT/  300.0000,MMPM,APPROACH,100
+GOTO  /   61.99232,  -13.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+LASER/ON
+FEDRAT/ 1000.0000,MMPM,MACHINING,100
+GOTO  /   62.06905,  -13.26670,  -19.92745, 0.000000, 1.000000, 0.000000
+GOTO  /   62.29264,  -13.26670,  -19.45472, 0.000000, 1.000000, 0.000000
+GOTO  /   62.64383,  -13.26670,  -19.06724, 0.000000, 1.000000, 0.000000
+GOTO  /   63.09238,  -13.26670,  -18.79839, 0.000000, 1.000000, 0.000000
+GOTO  /   63.59965,  -13.26670,  -18.67132, 0.000000, 1.000000, 0.000000
+GOTO  /   63.94899,  -13.26670,  -18.67132, 0.000000, 1.000000, 0.000000
+GOTO  /   64.45626,  -13.26670,  -18.79839, 0.000000, 1.000000, 0.000000
+GOTO  /   64.90481,  -13.26670,  -19.06724, 0.000000, 1.000000, 0.000000
+GOTO  /   65.25600,  -13.26670,  -19.45472, 0.000000, 1.000000, 0.000000
+GOTO  /   65.47959,  -13.26670,  -19.92745, 0.000000, 1.000000, 0.000000
+GOTO  /   65.55632,  -13.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+GOTO  /   65.55632,  -13.26670,  -28.06474, 0.000000, 1.000000, 0.000000
+GOTO  /   65.47959,  -13.26670,  -28.58203, 0.000000, 1.000000, 0.000000
+GOTO  /   65.25600,  -13.26670,  -29.05477, 0.000000, 1.000000, 0.000000
+GOTO  /   64.90481,  -13.26670,  -29.44225, 0.000000, 1.000000, 0.000000
+GOTO  /   64.45626,  -13.26670,  -29.71109, 0.000000, 1.000000, 0.000000
+GOTO  /   64.03579,  -13.26670,  -29.82745, 0.000000, 1.000000, 0.000000
+GOTO  /   63.59965,  -13.26670,  -29.83816, 0.000000, 1.000000, 0.000000
+GOTO  /   63.09238,  -13.26670,  -29.71109, 0.000000, 1.000000, 0.000000
+GOTO  /   62.64383,  -13.26670,  -29.44225, 0.000000, 1.000000, 0.000000
+GOTO  /   62.29264,  -13.26670,  -29.05477, 0.000000, 1.000000, 0.000000
+GOTO  /   62.06905,  -13.26670,  -28.58203, 0.000000, 1.000000, 0.000000
+GOTO  /   61.99232,  -13.26670,  -28.06474, 0.000000, 1.000000, 0.000000
+GOTO  /   61.99232,  -13.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+LASER/OFF
+FEDRAT/ 1000.0000,MMPM,RETRACT,100
+GOTO  /   61.99232,   -8.26670,  -20.44474, 0.000000, 1.000000, 0.000000
+</script>
+<script>
+/* Leitor de NC Mazak laser 3D: G00/G01/G02/G03/G12, A/B, M22/M23 feixe, M32/M31 tracer, M98 subprogramas. */
+(function (root) {
+'use strict';
+var DEG = Math.PI / 180;
+var FALLBACK = { '0155': 'on', '0153': 'on', '0154': 'on', '0152': 'off' };
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function mul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function len(a) { return Math.sqrt(dot(a, a)); }
+
+function parseNC(text, opt) {
+  opt = opt || {};
+  var rapidF = opt.rapidF || 20000;
+  var raw = text.replace(/\r/g, '').split('\n');
+  var subs = {}, main = [], curSub = null, seenMain = false, ended = false;
+  raw.forEach(function (l, i) {
+    var t = l.replace(/\([^)]*\)/g, '').trim(), m = /^O0*(\d+)/i.exec(t);
+    if (m) {
+      if (!seenMain && !ended) { seenMain = true; curSub = null; return; }
+      curSub = ('0000' + m[1]).slice(-4); subs[curSub] = []; return;
+    }
+    if (curSub) { if (/\bM99\b/i.test(t)) curSub = null; else subs[curSub].push(i); return; }
+    if (!ended) { main.push(i); if (/\bM(30|02|2)\b/i.test(t)) ended = true; }
+  });
+
+  var S = { p: [0, 0, 0], a: 0, b: 0, mode: 0, abs: true, f: 1000, on: false, tr: false, mid: null };
+  var segs = [], warn = [], lineOn = new Array(raw.length).fill(0);
+  var st = { cut: 0, feed: 0, rapid: 0, tcut: 0, tall: 0, ons: 0, pierce: 0, g12: 0, arcs: 0, rapOn: 0, lines: 0 };
+
+  function seg(a, b, A, B, ln, fm) {
+    var md = fm === undefined ? S.mode : fm, t = md === 0 ? 'rapid' : (S.on ? 'cut' : 'feed'), L = len(sub(b, a));
+    var f = t === 'rapid' ? rapidF : S.f;
+    segs.push({ a: a, b: b, A: A, B: B, t: t, on: S.on && t !== 'rapid', tr: S.tr, ln: ln, f: f });
+    if (t === 'rapid') { st.rapid += L; if (S.on && L > 0.001) { st.rapOn++; if (st.rapOn <= 3) warn.push('Rápido G00 com o laser ligado na linha ' + (ln + 1)); } }
+    else if (t === 'cut') { st.cut += L; st.tcut += L / f * 60; } else st.feed += L;
+    st.tall += L / f * 60;
+  }
+  function beam(on) { if (on && !S.on) st.ons++; S.on = on; }
+
+  function arcPts(p0, p1, p2) { /* circunferencia por 3 pontos (G12) */
+    var u = sub(p1, p0), w = sub(p2, p0), n = cross(u, w), nn = dot(n, n);
+    if (nn < 1e-10) return null;
+    var c = add(p0, mul(cross(sub(mul(w, dot(u, u)), mul(u, dot(w, w))), n), 1 / (2 * nn)));
+    var r = len(sub(p0, c)), e1 = mul(sub(p0, c), 1 / r), nh = mul(n, 1 / Math.sqrt(nn)), e2 = cross(nh, e1);
+    function ang(q) { var d = sub(q, c), x = Math.atan2(dot(d, e2), dot(d, e1)); return x < 0 ? x + 2 * Math.PI : x; }
+    return { c: c, r: r, e1: e1, e2: e2, am: ang(p1), ae: ang(p2) || 2 * Math.PI };
+  }
+  function drawArc(c, r, e1, e2, a0, sw, z0, z1, A0, A1, B0, B1, ln, end) {
+    var ns = Math.max(6, Math.ceil(Math.abs(sw) / (6 * DEG))), prev = S.p;
+    for (var k = 1; k <= ns; k++) {
+      var t = k / ns, th = a0 + sw * t;
+      var q = k === ns ? end : add(add(c, add(mul(e1, r * Math.cos(th)), mul(e2, r * Math.sin(th)))), [0, 0, (z1 - z0) * t]);
+      seg(prev, q, A0 + (A1 - A0) * t, B0 + (B1 - B0) * t, ln); prev = q;
+    }
+  }
+
+  function exec(lines, depth) {
+    for (var x = 0; x < lines.length; x++) {
+      var ln = lines[x], code = raw[ln].replace(/\([^)]*\)/g, ' ').replace(/;.*$/, '').toUpperCase();
+      var W = {}, G = [], M = [], re = /([A-Z])\s*([-+]?\d*\.?\d+)/g, m;
+      while ((m = re.exec(code))) {
+        if (m[1] === 'G') G.push(+m[2]); else if (m[1] === 'M') M.push(+m[2]); else if (!(m[1] in W)) W[m[1]] = +m[2];
+      }
+      var g12 = false, nomove = false;
+      G.forEach(function (g) {
+        if (g === 0 || g === 1 || g === 2 || g === 3) S.mode = g;
+        else if (g === 90) S.abs = true; else if (g === 91) S.abs = false;
+        else if (g === 12) g12 = true;
+        else if (g === 28 || g === 92 || g === 30 || g === 53) nomove = true;
+        else if (g === 24) st.pierce++;
+      });
+      if ('F' in W && (S.mode !== 0)) S.f = W.F || S.f;
+      M.forEach(function (mm) {
+        if (mm === 22) beam(true); else if (mm === 23) beam(false);
+        else if (mm === 32) S.tr = true; else if (mm === 31) S.tr = false;
+      });
+      if (M.indexOf(98) >= 0 && 'P' in W) {
+        var key = ('0000' + Math.round(W.P)).slice(-4), rep = Math.max(1, Math.round(W.L || 1));
+        if (subs[key]) { if (depth < 8) for (var r = 0; r < rep; r++) exec(subs[key], depth + 1); }
+        else if (FALLBACK[key]) { beam(FALLBACK[key] === 'on'); if (key === '0155') st.pierce++; warn.push('Subprograma O' + key + ' não está no arquivo: tratado como laser ' + (FALLBACK[key] === 'on' ? 'ligado' : 'desligado') + '.'); }
+        else warn.push('Subprograma O' + key + ' não encontrado (linha ' + (ln + 1) + ').');
+        lineOn[ln] = S.on ? 1 : 0; continue;
+      }
+      if (M.indexOf(30) >= 0 || M.indexOf(2) >= 0) { lineOn[ln] = S.on ? 1 : 0; return true; }
+      var hasAx = 'X' in W || 'Y' in W || 'Z' in W || 'A' in W || 'B' in W;
+      if (nomove) {
+        if (G.indexOf(92) >= 0) { if ('X' in W) S.p[0] = W.X; if ('Y' in W) S.p[1] = W.Y; if ('Z' in W) S.p[2] = W.Z; if ('A' in W) S.a = W.A; if ('B' in W) S.b = W.B; S.p = S.p.slice(); }
+        lineOn[ln] = S.on ? 1 : 0; continue;
+      }
+      /* G01 S.. P.. Q.. (condicao de corte) sem eixos nao move */
+      if (!hasAx && !(S.mode >= 2 && ('I' in W || 'J' in W))) { lineOn[ln] = S.on ? 1 : 0; continue; }
+      var tp = S.p.slice(), ta = S.a, tb = S.b;
+      ['X', 'Y', 'Z'].forEach(function (k, i) { if (k in W) tp[i] = S.abs ? W[k] : S.p[i] + W[k]; });
+      if ('A' in W) ta = S.abs ? W.A : S.a + W.A; if ('B' in W) tb = S.abs ? W.B : S.b + W.B;
+      st.lines++;
+      if (g12) { S.mid = { p: tp, a: ta, b: tb }; st.g12++; lineOn[ln] = S.on ? 1 : 0; continue; }
+      if (S.mid) {
+        var md = S.mid; S.mid = null;
+        var ar = arcPts(S.p, md.p, tp);
+        if (!ar) { seg(S.p, md.p, md.a, md.b, ln, 1); seg(md.p, tp, ta, tb, ln, 1); }
+        else {
+          var prev = S.p, ksum = Math.max(8, Math.ceil(ar.ae / (6 * DEG)));
+          for (var k = 1; k <= ksum; k++) {
+            var th = ar.ae * k / ksum, q = k === ksum ? tp : add(ar.c, add(mul(ar.e1, ar.r * Math.cos(th)), mul(ar.e2, ar.r * Math.sin(th))));
+            var A_, B_;
+            if (th <= ar.am) { var f1 = th / ar.am; A_ = S.a + (md.a - S.a) * f1; B_ = S.b + (md.b - S.b) * f1; }
+            else { var f2 = (th - ar.am) / (ar.ae - ar.am); A_ = md.a + (ta - md.a) * f2; B_ = md.b + (tb - md.b) * f2; }
+            seg(prev, q, A_, B_, ln, 1); prev = q;
+          }
+          st.arcs++;
+        }
+      } else if (S.mode === 2 || S.mode === 3) {
+        var p0 = S.p, dx = tp[0] - p0[0], dy = tp[1] - p0[1], c;
+        if ('I' in W || 'J' in W) c = [p0[0] + (W.I || 0), p0[1] + (W.J || 0)];
+        else if ('R' in W) {
+          var R = W.R, d = Math.hypot(dx, dy);
+          if (d < 1e-6 || Math.abs(R) < d / 2 - 1e-3) { warn.push('Arco com R inválido na linha ' + (ln + 1)); seg(p0, tp, ta, tb, ln); S.p = tp; S.a = ta; S.b = tb; lineOn[ln] = S.on ? 1 : 0; continue; }
+          var h = Math.sqrt(Math.max(0, R * R - d * d / 4)), sgn = (S.mode === 3 ? 1 : -1) * (R < 0 ? -1 : 1);
+          var mx = p0[0] + dx / 2, my = p0[1] + dy / 2;
+          c = [mx - sgn * h * dy / d, my + sgn * h * dx / d];
+        } else c = null;
+        if (!c) { seg(p0, tp, ta, tb, ln); }
+        else {
+          var r0 = Math.hypot(p0[0] - c[0], p0[1] - c[1]);
+          var a0 = Math.atan2(p0[1] - c[1], p0[0] - c[0]), a1 = Math.atan2(tp[1] - c[1], tp[0] - c[0]), sw = a1 - a0;
+          if (S.mode === 3) { while (sw <= 1e-9) sw += 2 * Math.PI; } else { while (sw >= -1e-9) sw -= 2 * Math.PI; }
+          drawArc([c[0], c[1], p0[2]], r0, [1, 0, 0], [0, 1, 0], a0, sw, p0[2], tp[2], S.a, ta, S.b, tb, ln, tp);
+          st.arcs++;
+        }
+      } else seg(S.p, tp, ta, tb, ln);
+      S.p = tp; S.a = ta; S.b = tb;
+      lineOn[ln] = S.on ? 1 : 0;
+    }
+    return false;
+  }
+  exec(main, 0);
+  if (S.on) warn.push('O programa termina com o laser ligado (falta M23 / M98P0152).');
+  if (st.rapOn > 3) warn.push('Total de ' + st.rapOn + ' rápidos com o laser ligado.');
+  return { segs: segs, warn: warn.filter(function (w, i) { return warn.indexOf(w) === i; }), stats: st, lines: raw, lineOn: lineOn, nsubs: Object.keys(subs).length };
+}
+root.NCReader = { parse: parseNC };
+})(window);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* Motor APT (Delmia) -> NC Mazak Space Gear 510 Mk2 laser 3D 5 eixos.
+   Mesma logica das macros do MAZAK_510MK2_LASER_5X.sgp. */
+(function (root) {
+'use strict';
+
+var DEF = {
+  prg: 150, nome: '', ox: 0, oy: 0, oz: 0, msys: false,
+  asign: 1, bsign: 1, amin: -360, amax: 360, bmax: 120,
+  tolv: 0.001, angc: 1.0, leadin1: true, rapcmp: false, ppout: false,
+  modo: 'auto', subprog: false, ncomp: true,
+  head: 'M122 K3.\nM20\nG91 G28 Z0.0\nG28 A0.0 B0.0\nG28 X0.0 Y0.0\nG90\nG64\nG21\nG92 X0.0 Y0.0 Z0.0 A0.0 B0.0',
+  tail: 'G91 G28 Z0.0\nG28 A0.0 B0.0\nG90\nM21',
+  prc: 'G13 P0\nG32 P1 T10 R0\nM22\nG24 S1000 P200 Q25 R0.10\nG13 P1000\nG32 P1 T10 R0\nG24 S1000 P200 Q25 R1.00',
+  cl: 'G13 P0\nG32 P1 T17 R0\nM22\nG24 S1000 P250 Q15 R0.20\nG01 S1000 P250 Q15 F500',
+  cc: 'G13 P0\nG32 P1 T15 R0\nM22\nG24 S1000 P1000 Q100 R0.20\nG01 S1000 P1000 Q100 F4000',
+  of: 'M23\nG01 S0 P10 Q0\nG32 P0 T0 R0\nM09\nG40'
+};
+
+/* ------------------------------------------------------------ parser */
+function nums(s) { return s.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x !== '' && !isNaN(+x); }).map(Number); }
+function words(s) { return s.split(',').map(function (x) { return x.trim().toUpperCase(); }).filter(function (x) { return /^[A-Z_]+$/.test(x); }); }
+
+function parseAPT(text) {
+  var raw = text.replace(/\r/g, '').split('\n'), lines = [], buf = '', i;
+  for (i = 0; i < raw.length; i++) {
+    var l = raw[i];
+    if (/^\s*\$\$/.test(l)) { if (buf) { lines.push(buf.trim()); buf = ''; } continue; }
+    var t = l.replace(/\s+$/, '');
+    if (/\$$/.test(t)) { buf += t.slice(0, -1); continue; }
+    buf += t; if (buf.trim()) lines.push(buf.trim()); buf = '';
+  }
+  if (buf.trim()) lines.push(buf.trim());
+  var ev = [], partno = '', msys = null, indir = null, pendCircle = null, rapid = false, warn = [];
+  for (i = 0; i < lines.length; i++) {
+    var L = lines[i], U = L.toUpperCase(), m;
+    if (/^PARTNO\b/.test(U)) { partno = L.slice(6).trim(); continue; }
+    if (/^RAPID\b/.test(U)) { rapid = true; ev.push({ k: 'RAPID' }); if (/GOTO/.test(U)) L = L.replace(/^RAPID\s*,?\s*/i, ''), U = L.toUpperCase(); else continue; }
+    if (/^MSYS\s*\//.test(U)) { var v = nums(L.split('/')[1]); if (v.length >= 12) msys = v; continue; }
+    if (/^FEDRAT\s*\//.test(U)) { var w = words(L.split('/')[1]), t = 0;
+      if (w.indexOf('APPROACH') >= 0 || w.indexOf('PLUNGE') >= 0) t = 1;
+      else if (w.indexOf('RETRACT') >= 0) t = 3;
+      else if (w.indexOf('MACHINING') >= 0 || w.indexOf('FINISHING') >= 0 || w.indexOf('CHAMFERING') >= 0) t = 2;
+      ev.push({ k: 'FED', t: t }); continue; }
+    if (/^LASER\s*\//.test(U)) { ev.push({ k: 'LASER', on: /ON/.test(U.split('/')[1]) }); continue; }
+    if (/^PPRINT\b/.test(U)) { ev.push({ k: 'PP', s: L.replace(/^PPRINT\s*\/?/i, '').trim() }); continue; }
+    if (/^INDIRV\s*\//.test(U)) { indir = nums(L.split('/')[1]); continue; }
+    if (/^GOTO\s*\//.test(U)) {
+      var g = nums(L.split('/')[1]);
+      if (g.length < 3) continue;
+      if (pendCircle) { pendCircle.end = g.slice(0, 3); if (g.length >= 6) pendCircle.v = g.slice(3, 6); ev.push(pendCircle); pendCircle = null; continue; }
+      ev.push({ k: 'GOTO', p: g.slice(0, 3), v: g.length >= 6 ? g.slice(3, 6) : null }); continue;
+    }
+    if (/^CIRCLE\s*\//.test(U)) {
+      var c = nums(L.split('/')[1]);
+      if (c.length >= 7) pendCircle = { k: 'CIRC', c: c.slice(0, 3), n: c.slice(3, 6), r: c[6], dirKnown: true };
+      continue;
+    }
+    if (/GOFWD|GOLFT|GORGT|GOBACK/.test(U) && /CIRCLE\s*\//.test(U)) {
+      m = /CIRCLE\s*\/([^)]*)\)/i.exec(L); var ln = /LINE\s*\/([^)]*)\)/i.exec(L);
+      if (!m || !ln) { warn.push('Linha GOFWD nao reconhecida: ' + L.slice(0, 60)); continue; }
+      var cc = nums(m[1]), lp = nums(ln[1]);
+      if (cc.length < 4 || lp.length < 6) { warn.push('GOFWD incompleto: ' + L.slice(0, 60)); continue; }
+      ev.push({ k: 'CIRC', c: cc.slice(0, 3), r: cc[3], end: lp.slice(3, 6), indir: indir ? indir.slice(0, 3) : null, gofwd: true });
+      continue;
+    }
+    if (/GOFWD|GOLFT|GORGT|GOBACK/.test(U)) { warn.push('Movimento geometrico ignorado: ' + L.slice(0, 60)); }
+  }
+  return { ev: ev, partno: partno, msys: msys, warn: warn };
+}
+
+/* ------------------------------------------------------------ util */
+function f3(v) { if (Math.abs(v) < 0.0005) v = 0; return v.toFixed(3); }
+function f6(v) { if (Math.abs(v) < 5e-7) v = 0; return v.toFixed(6); }
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function mul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function len(a) { return Math.sqrt(dot(a, a)); }
+function unit(a) { var l = len(a); return l > 1e-12 ? mul(a, 1 / l) : [0, 0, 1]; }
+var DEG = 180 / Math.PI;
+function lines(s) { return String(s || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+
+/* ------------------------------------------------------------ conversao */
+function convert(text, opt) {
+  var P = {}, k; for (k in DEF) P[k] = DEF[k]; for (k in (opt || {})) if (opt[k] !== undefined) P[k] = opt[k];
+  var pr = parseAPT(text), ev = pr.ev, warn = pr.warn.slice(), out = [], path = [];
+  var lmode = P.modo === 'laser' ? true : P.modo === 'geo' ? false : ev.some(function (e) { return e.k === 'LASER'; });
+  var R = null, T = [P.ox, P.oy, P.oz];
+  if (P.msys && pr.msys) { var m = pr.msys; R = [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]]; T = [m[3] + P.ox, m[7] + P.oy, m[11] + P.oz]; }
+  function tp(p) { return R ? add([dot(R[0], p), dot(R[1], p), dot(R[2], p)], T) : add(p, T); }
+  function tv(v) { return R ? [dot(R[0], v), dot(R[1], v), dot(R[2], v)] : v.slice(); }
+
+  var S = { p: [0, 0, 0], a: 0, b: 0, v: [0, 0, 1], est: 0, nw: 1, nc: 0, npf: 0, ft: 0, cond: 0, nli: 0, qp: 0, q: null, rap: false };
+  var stats = { cuts: 0, arcs: 0, g12: 0, lines: 0, amin: 1e9, amax: -1e9, bmin: 1e9, bmax: -1e9, len: 0 };
+  function W(s) { out.push(s); }
+  function W3(s) { out.push('   ' + s); }
+  function grp(txt, label, sub) {
+    if (P.subprog) { W3('M98P' + sub); return; }
+    if (label) W3('(' + label + ')');
+    lines(txt).forEach(W3);
+  }
+  function PRC() { grp(P.prc, 'PIERCE', '0155'); }
+  function CL() { grp(P.cl, 'CUTTING CONDITION 4', '0153'); }
+  function CC() { grp(P.cc, 'CUTTING CONDITION 1', '0154'); }
+  function OFF() { grp(P.of, '', '0152'); }
+  function NL(s) { if (S.npf) { S.npf = 0; W('N' + S.nc + '    ' + s); } else W3(s); }
+  function seg(a, b, type, aa, bb) { path.push({ a: a.slice(), b: b.slice(), t: type, A: aa, B: bb }); if (type !== 'rapid') stats.len += len(sub(b, a)); }
+  function track(a, b) { stats.amin = Math.min(stats.amin, a); stats.amax = Math.max(stats.amax, a); stats.bmin = Math.min(stats.bmin, b); stats.bmax = Math.max(stats.bmax, b); }
+
+  function near(a, ref) { while (a - ref > 180) a -= 360; while (a - ref < -180) a += 360; return a; }
+  function vecOf(e) { return e.v ? tv(e.v) : null; }
+  function bmag(v) { return Math.atan2(Math.sqrt(v[0] * v[0] + v[1] * v[1]), v[2]) * DEG; }
+  function ang(v, idx) {
+    var bm = bmag(v), a, b;
+    if (bm < P.tolv) {
+      a = S.a; b = 0;
+      if (S.est <= 1) { /* bico vertical antes do piercing: A do 1o vetor inclinado adiante */
+        var feed = false, lr = false;
+        for (var j = idx + 1; j < ev.length; j++) {
+          var e = ev[j];
+          if (e.k === 'RAPID') { if (feed) break; lr = true; continue; }
+          if (e.k === 'GOTO' || e.k === 'CIRC') {
+            if (!lr) feed = true; lr = false;
+            var w = vecOf(e); if (w && bmag(w) >= P.tolv) {
+              var an = near(P.asign * Math.atan2(w[1], w[0]) * DEG, S.a), an2 = near(an + 180, S.a);
+              a = Math.abs(an2 - S.a) < Math.abs(an - S.a) ? an2 : an;
+              if (a < P.amin || a > P.amax) a = S.a;
+              break;
+            }
+          }
+        }
+      }
+    } else {
+      var a1 = near(P.asign * Math.atan2(v[1], v[0]) * DEG, S.a), b1 = P.bsign * bm;
+      var a2 = near(a1 + 180, S.a), b2 = -b1;
+      var ok1 = !(a1 < P.amin || a1 > P.amax || Math.abs(b1) > P.bmax), ok2 = !(a2 < P.amin || a2 > P.amax || Math.abs(b2) > P.bmax);
+      if (ok1 && (!ok2 || Math.abs(a1 - S.a) <= Math.abs(a2 - S.a))) { a = a1; b = b1; }
+      else if (ok2) { a = a2; b = b2; }
+      else { a = a1; b = b1; warn.push('Angulo fora do curso A/B (A' + f3(a1) + ' B' + f3(b1) + ')'); }
+    }
+    if (Math.abs(a) < 0.0005) a = 0; if (Math.abs(b) < 0.0005) b = 0;
+    return [a, b];
+  }
+  function chg(p, a, b, ref, ra, rb, axes) {
+    var s = '';
+    if (axes.indexOf('X') >= 0 && Math.abs(p[0] - ref[0]) >= 0.0005) s += ' X' + f3(p[0]);
+    if (axes.indexOf('Y') >= 0 && Math.abs(p[1] - ref[1]) >= 0.0005) s += ' Y' + f3(p[1]);
+    if (axes.indexOf('Z') >= 0 && Math.abs(p[2] - ref[2]) >= 0.0005) s += ' Z' + f3(p[2]);
+    if (axes.indexOf('A') >= 0 && Math.abs(a - ra) >= 0.0005) s += ' A' + f3(a);
+    if (axes.indexOf('B') >= 0 && Math.abs(b - rb) >= 0.0005) s += ' B' + f3(b);
+    return s;
+  }
+  function cutAhead(idx) {
+    var lr = false;
+    for (var j = idx + 1; j < ev.length; j++) {
+      var e = ev[j];
+      if (lmode) { if (e.k === 'LASER' && e.on) return true; continue; }
+      if (e.k === 'RAPID') { lr = true; continue; }
+      if (e.k === 'GOTO' || e.k === 'CIRC') { if (!lr) return true; lr = false; }
+    }
+    return false;
+  }
+  function openCut() { W3('(START CUT)'); S.nc++; S.npf = 1; S.nw = 0; stats.cuts++; }
+  function positioning(t, idx) {
+    var sxy = chg(t.p, t.a, t.b, S.p, S.a, S.b, 'XYAB'), sz = chg(t.p, t.a, t.b, S.p, S.a, S.b, 'Z');
+    if (S.nw && cutAhead(idx)) openCut();
+    var up = t.p[2] > S.p[2] + 0.0005, l1 = up ? sz : sxy, l2 = up ? sxy : sz;
+    if (P.ncomp === false) { if (sxy || sz) NL('G00' + sxy + sz); }
+    else { if (l1) NL('G00' + l1); if (l2) NL('G00' + l2); }
+    seg(S.p, t.p, 'rapid', t.a, t.b);
+    S.p = t.p.slice(); S.a = t.a; S.b = t.b; S.est = 1; S.qp = 0;
+  }
+  function powerOff() {
+    if (S.est !== 4) W3('(START LEAD OUT)');
+    W3('(END LEAD OUT PRE POWER OFF)'); W3('(POWER OFF)'); OFF();
+    W3('(END LEAD OUT)'); W3('(TRACER OFF)'); W3('M31'); W3('G13 P0'); W3('G90');
+  }
+  function pierce(k) {
+    if (S.nw) openCut();
+    W3('(START LEAD DOWN)'); W3('(POWER ON)'); W3('(TRACER ON)'); NL('M32');
+    W3('(#G01 X' + f3(k.p[0]) + ' Y' + f3(k.p[1]) + ' Z' + f3(k.p[2]) + ' A' + f6(k.a) + ' B' + f6(k.b) + ' C0.000000#)');
+    PRC(); CL(); W3('(START LEAD IN)'); W3('G90');
+    path.push({ pierce: k.p.slice(), A: k.a, B: k.b });
+    S.cond = 4; S.nli = 0; S.est = 2;
+  }
+  function condSwitch(a, b) {
+    var da = Math.max(Math.abs(a - S.a), Math.abs(b - S.b));
+    if (da > P.angc && S.cond !== 4) { CL(); S.cond = 4; }
+    else if (da <= P.angc && S.cond !== 1) { CC(); S.cond = 1; }
+  }
+
+  function onGoto(e, idx) {
+    var p = tp(e.p), v = e.v ? unit(tv(e.v)) : S.v.slice();
+    var ab = ang(v, idx), a = ab[0], b = ab[1], rap = S.rap; S.rap = false;
+    var d = sub(p, S.p), dl = len(d);
+    if (dl < 0.0005 && Math.abs(a - S.a) < 0.0005 && Math.abs(b - S.b) < 0.0005 && (S.est >= 2 || rap)) { S.v = v; return; }
+    var sc = chg(p, a, b, S.p, S.a, S.b, 'XYZAB');
+    var ax = dl > 0.001 && dot(d, v) / dl > 0.999;
+    var pos = rap || ax; if (lmode && S.est >= 2) pos = false;
+    var done = false, dopos = null, lpend = false;
+    if (lmode && S.est === 5) {
+      if (sc) W3('G00' + sc); W3('(END LEAD UP)'); W3('(END CUT)');
+      seg(S.p, p, 'rapid', a, b); S.est = 0; S.nw = 1; done = true;
+    }
+    if (!done && lmode && S.est <= 1) { if (S.qp) dopos = S.q; lpend = true; done = true; }
+    if (!done && pos && S.est >= 2) {
+      powerOff(); if (sc) W3('G00' + sc); W3('(END LEAD UP)'); W3('(END CUT)');
+      seg(S.p, p, 'rapid', a, b); S.est = 0; S.nw = 1; S.cond = 0; done = true;
+    }
+    if (!done && pos) {
+      if (P.rapcmp) { S.q = { p: p, a: a, b: b }; S.qp = 1; S.v = v; return; }
+      dopos = { p: p, a: a, b: b }; done = true;
+    }
+    if (!done && S.est <= 1 && S.qp) dopos = S.q;
+    if (dopos) positioning(dopos, idx);
+    if (lpend) { S.q = { p: p, a: a, b: b }; S.qp = 1; S.v = v; return; }
+    if (!done && S.est <= 1) { pierce({ p: p, a: a, b: b }); done = true; }
+    if (!done && S.est === 2) {
+      if (S.ft === 1 || (S.ft === 0 && P.leadin1 && S.nli === 0)) { if (sc) W3('G01' + sc); seg(S.p, p, 'lead', a, b); S.nli++; done = true; }
+      else { W3('(END LEAD IN)'); S.est = 3; }
+    }
+    if (!done && S.est >= 3 && S.ft === 3) {
+      if (S.est === 3) W3('(START LEAD OUT)'); S.est = 4;
+      if (sc) W3('G01' + sc); seg(S.p, p, 'lead', a, b); done = true;
+    }
+    if (!done && S.est >= 3) {
+      if (S.est === 3) condSwitch(a, b);
+      if (sc) { W3('G01' + sc); stats.lines++; } seg(S.p, p, 'cut', a, b); done = true;
+    }
+    if (S.est >= 2) track(a, b);
+    S.p = p; S.a = a; S.b = b; S.v = v;
+  }
+
+  function onCirc(e, idx) {
+    var c = tp(e.c), end = tp(e.end), v = e.v ? unit(tv(e.v)) : S.v.slice(), r = e.r;
+    var ab = ang(v, idx), a = ab[0], b = ab[1]; S.rap = false;
+    if (Math.abs(len(sub(end, c)) - r) > 0.01 || Math.abs(len(sub(S.p, c)) - r) > 0.01) {
+      warn.push('Arco com ponto inicial/final fora do raio (centro ' + f3(c[0]) + ',' + f3(c[1]) + ',' + f3(c[2]) + ') - saiu como G01');
+      onGoto({ p: e.end, v: e.v }, idx); return;
+    }
+    var u = sub(S.p, c), w = sub(end, c), n;
+    if (e.n) n = unit(tv(e.n));
+    else {
+      n = v.slice();
+      if (e.indir) { var t0 = tv(e.indir); if (dot(cross(n, u), t0) < 0) n = mul(n, -1); }
+    }
+    var sw = Math.atan2(dot(cross(u, w), n), dot(u, w)) * DEG; if (sw < 0.0005) sw += 360;
+    if (S.est <= 1) { warn.push('Arco antes do piercing - verifique o APT'); }
+    if (S.est === 2) { if (S.ft === 1 || (S.ft === 0 && P.leadin1 && S.nli === 0)) S.nli++; else { W3('(END LEAD IN)'); S.est = 3; } }
+    if (S.est === 3 && S.ft === 3) { W3('(START LEAD OUT)'); S.est = 4; }
+    if (S.est === 3) condSwitch(a, b);
+    var nu = cross(n, u), plxy = Math.abs(n[2]) > 0.9999 && Math.abs(b) < 0.0005 && Math.abs(S.b) < 0.0005 && Math.abs(end[2] - S.p[2]) < 0.0005;
+    stats.arcs++;
+    var pts = [];
+    if (plxy) {
+      var G = n[2] > 0 ? 'G03' : 'G02';
+      if (sw > 359.99) {
+        [add(c, nu), sub(c, u), sub(c, nu), end].forEach(function (q) { W3(G + ' X' + f3(q[0]) + ' Y' + f3(q[1]) + ' R' + f3(r)); });
+      } else {
+        var s = G; if (Math.abs(end[0] - S.p[0]) >= 0.0005) s += ' X' + f3(end[0]); if (Math.abs(end[1] - S.p[1]) >= 0.0005) s += ' Y' + f3(end[1]);
+        W3(s + ' R' + f3(sw > 180 ? -r : r));
+      }
+    } else {
+      stats.g12++;
+      var L = function (q, aa, bb, g) { W3((g ? 'G12 ' : '') + 'X' + f3(q[0]) + ' Y' + f3(q[1]) + ' Z' + f3(q[2]) + ' A' + f3(aa) + ' B' + f3(bb)); };
+      if (sw > 359.99) {
+        L(add(c, nu), S.a + .25 * (a - S.a), S.b + .25 * (b - S.b), 1); L(sub(c, u), S.a + .5 * (a - S.a), S.b + .5 * (b - S.b), 0);
+        L(sub(c, nu), S.a + .75 * (a - S.a), S.b + .75 * (b - S.b), 1);
+      } else {
+        var mc = sub(mul(add(S.p, end), .5), c), ml = len(mc), mp;
+        if (ml < 0.001) mp = add(c, nu); else mp = add(c, mul(mc, (sw > 180 ? -r : r) / ml));
+        L(mp, (S.a + a) / 2, (S.b + b) / 2, 1);
+      }
+      L(end, a, b, 0);
+    }
+    /* desenho do arco */
+    var nseg = Math.max(8, Math.ceil(sw / 6)), prev = S.p.slice();
+    for (var i = 1; i <= nseg; i++) {
+      var th = sw * i / nseg / DEG, q = add(c, add(mul(u, Math.cos(th)), mul(nu, Math.sin(th))));
+      if (i === nseg) q = end;
+      seg(prev, q, 'cut', S.a + (a - S.a) * i / nseg, S.b + (b - S.b) * i / nseg); prev = q;
+    }
+    track(a, b);
+    S.p = end; S.a = a; S.b = b; S.v = v;
+  }
+
+  function onLaser(e, idx) {
+    if (!lmode) return;
+    if (e.on) {
+      if (S.est >= 2) return;
+      var k = { p: S.p.slice(), a: S.a, b: S.b }, wr = false;
+      if (S.qp) {
+        k = S.q; var d = sub(S.q.p, S.p), dl = len(d), ps = dl > 0.001 ? dot(d, S.v) / dl : -1;
+        if (ps > -0.999) wr = true;
+        if (Math.abs(S.q.a - S.a) >= 0.0005 || Math.abs(S.q.b - S.b) >= 0.0005) wr = true;
+        if (!wr) seg(S.p, S.q.p, 'down', S.q.a, S.q.b);
+      }
+      if (S.nw) openCut();
+      if (wr) { NL('G00' + chg(k.p, k.a, k.b, S.p, S.a, S.b, 'XYZAB')); seg(S.p, k.p, 'rapid', k.a, k.b); }
+      pierce(k);
+      S.p = k.p.slice(); S.a = k.a; S.b = k.b; S.qp = 0;
+    } else {
+      if (S.est < 2 || S.est > 4) return;
+      powerOff(); S.est = 5; S.cond = 0;
+    }
+  }
+
+  /* ---- programa ---- */
+  W('%');
+  var nome = P.nome || pr.partno || '';
+  W('O' + String(P.prg).padStart(4, '0') + (nome ? ' (' + nome.replace(/[()]/g, ' ').trim() + ')' : ''));
+  lines(P.head).forEach(W3);
+  W3('(START JOB)'); W3('(GO START)');
+  for (var i = 0; i < ev.length; i++) {
+    var e = ev[i];
+    if (e.k === 'RAPID') S.rap = true;
+    else if (e.k === 'FED') S.ft = e.t;
+    else if (e.k === 'GOTO') onGoto(e, i);
+    else if (e.k === 'CIRC') onCirc(e, i);
+    else if (e.k === 'LASER') onLaser(e, i);
+    else if (e.k === 'PP' && P.ppout && e.s) W3('(' + e.s.replace(/[()'"]/g, ' ').trim() + ')');
+  }
+  if (S.est === 5) W3('(END CUT)');
+  else if (S.est >= 2) { powerOff(); W3('(END CUT)'); }
+  W3('(GO END)'); lines(P.tail).forEach(W3); W('M30');
+  if (P.subprog) {
+    var sp = [['0152', 'POWER OFF', P.of], ['0153', 'CUTTING CONDITION 4', P.cl], ['0154', 'CUTTING CONDITION 1', P.cc], ['0155', 'PIERCE', P.prc]];
+    sp.forEach(function (s) { W('O' + s[0] + ' (' + s[1] + ')'); lines(s[2]).forEach(W3); W3('M99'); });
+  }
+  W('%');
+  if (stats.amin > stats.amax) { stats.amin = stats.amax = stats.bmin = stats.bmax = 0; }
+  return { nc: out.join('\n') + '\n', warn: warn, stats: stats, path: path, lmode: lmode, partno: pr.partno, nev: ev.length, msys: pr.msys };
+}
+
+root.LaserEngine = { convert: convert, parseAPT: parseAPT, DEF: DEF };
+if (typeof module !== 'undefined') module.exports = root.LaserEngine;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+const E = window.LaserEngine, $ = id => document.getElementById(id);
+const KEY = 'mazak-laser-cfg';
+const NUMS = ['prg', 'amin', 'amax', 'bmax', 'asign', 'bsign', 'angc', 'tolv', 'ox', 'oy', 'oz'];
+const TXT = ['nome', 'modo', 'head', 'tail', 'prc', 'of', 'cl', 'cc'];
+const CHK = ['subprog', 'rapcmp', 'ppout', 'msys', 'leadin1', 'ncomp'];
+let apt = '', aptName = '', res = null;
+
+/* ---------- tema e abas ---------- */
+$('theme').onclick = () => {
+  const t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('fanuc-theme', t); } catch (e) {}
+};
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function showTab(p) {
+  tabs.forEach(b => { const on = b.dataset.p === p; b.setAttribute('aria-selected', on); $('p-' + b.dataset.p).hidden = !on; });
+  if (p === 'sim') sim.show();
+  if (p === 'nc') { if (!ncTxt && res) $('usen').click(); simN.show(); }
+}
+tabs.forEach(b => b.onclick = () => showTab(b.dataset.p));
+
+/* ---------- parametros ---------- */
+function load() {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+  const v = Object.assign({}, E.DEF, c);
+  NUMS.forEach(k => $(k).value = v[k]);
+  TXT.forEach(k => $(k).value = v[k]);
+  CHK.forEach(k => $(k).checked = !!v[k]);
+}
+function opts() {
+  const o = {};
+  NUMS.forEach(k => { const x = parseFloat($(k).value); o[k] = isNaN(x) ? E.DEF[k] : x; });
+  TXT.forEach(k => o[k] = $(k).value);
+  CHK.forEach(k => o[k] = $(k).checked);
+  return o;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(opts())); } catch (e) {} }
+[...NUMS, ...TXT, ...CHK].forEach(k => $(k).addEventListener('change', () => { save(); if (apt) run(); }));
+$('reset').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} load(); if (apt) run(); };
+load();
+
+/* ---------- arquivo ---------- */
+const drop = $('drop'), file = $('file');
+drop.onclick = () => file.click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+file.onchange = () => { if (file.files[0]) readFile(file.files[0]); };
+function readFile(f) {
+  const r = new FileReader();
+  r.onload = () => { apt = String(r.result); aptName = f.name; $('paste').value = ''; run(); };
+  r.readAsText(f, 'latin1');
+}
+$('go').onclick = () => { const p = $('paste').value.trim(); if (p) { apt = p; aptName = 'texto colado'; } if (!apt) { $('st').textContent = 'Escolha um arquivo APT ou cole o texto.'; return; } run(); };
+$('ex').onclick = () => { apt = $('sample').textContent.trim() + '\n'; aptName = 'exemplo'; run(); };
+
+/* ---------- conversao ---------- */
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function hl(l) {
+  const e = esc(l);
+  if (/^\s*\(#/.test(l) || /PIERCE|POWER ON|START CUT|END CUT/.test(l)) return '<span class="p">' + e + '</span>';
+  if (/^N\d/.test(l)) return '<span class="n">' + e + '</span>';
+  if (/^\s*\(/.test(l)) return '<span class="c">' + e + '</span>';
+  if (/\bG1[2]\b|^\s*X-?\d/.test(l)) return '<span class="a">' + e + '</span>';
+  return '<span>' + e + '</span>';
+}
+function run() {
+  const t0 = performance.now();
+  try { res = E.convert(apt, opts()); }
+  catch (err) { $('st').textContent = 'Erro na conversão: ' + err.message; return; }
+  const s = res.stats, L = res.nc.trim().split('\n');
+  const k = [
+    [s.cuts, 'cortes', 1], [s.arcs - s.g12, 'arcos G02/G03'], [s.g12, 'arcos 3D G12'], [s.lines, 'blocos G01'],
+    ['A ' + Math.round(s.amin) + '…' + Math.round(s.amax) + '°', 'faixa do eixo A'], ['B ' + Math.round(s.bmin) + '…' + Math.round(s.bmax) + '°', 'faixa do eixo B'],
+    [(s.len / 1000).toFixed(2) + ' m', 'comprimento de corte'], [L.length, 'linhas no NC']
+  ];
+  $('kpis').innerHTML = k.map(x => '<div class="kpi' + (x[2] ? ' l' : '') + '"><b>' + esc(String(x[0])) + '</b><span>' + x[1] + '</span></div>').join('');
+  const w = res.warn, ws = [...new Set(w)];
+  let m = '<div class="msg ok"><b>' + (res.lmode ? 'Corte pelo LASER/ON e LASER/OFF.' : 'Corte pela geometria (padrão 1701).') + '</b> ' + res.nev + ' instruções lidas' + (res.msys ? ', MSYS encontrado' + ($('msys').checked ? ' e aplicado' : ' (não aplicado)') : '') + '.</div>';
+  if (ws.length) m += '<div class="msg"><b>' + w.length + ' aviso' + (w.length > 1 ? 's' : '') + '</b><ul>' + ws.slice(0, 8).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  if (s.bmax > opts().bmax - 0.001 || s.bmin < -opts().bmax + 0.001) m += '<div class="msg"><b>B no limite.</b> Confira o curso do eixo B nos parâmetros.</div>';
+  $('msgs').innerHTML = m;
+  const shown = L.length > 6000 ? L.slice(0, 6000) : L;
+  $('pv').innerHTML = shown.map(hl).join('');
+  $('nctit').textContent = 'Programa NC · O' + String(opts().prg).padStart(4, '0');
+  $('fl').textContent = (L.length > 6000 ? 'Mostrando as primeiras 6000 linhas; Copiar e Baixar levam o programa inteiro. ' : '') + 'Origem: ' + aptName + '.';
+  $('st').textContent = 'Convertido em ' + Math.round(performance.now() - t0) + ' ms.';
+  sim.set(aptSegs(res.path));
+}
+
+/* ---------- copiar e baixar ---------- */
+$('cp').onclick = async () => {
+  if (!res) return;
+  try { await navigator.clipboard.writeText(res.nc); $('st').textContent = 'Programa copiado.'; }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('pv')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('st').textContent = 'Programa selecionado: use Ctrl+C.'; }
+};
+let dls = null;
+if (window.claude && claude.use) claude.use('downloads').then(d => { dls = d || null; }).catch(() => {});
+$('dl').onclick = async () => {
+  if (!res) return;
+  const nm = 'O' + String(opts().prg).padStart(4, '0') + '.NC';
+  const data = res.nc.replace(/\n/g, '\r\n');
+  if (dls) { try { await dls.save({ filename: nm, data }); $('st').textContent = nm + ' salvo.'; return; } catch (e) {} }
+  try { const u = URL.createObjectURL(new Blob([data], { type: 'text/plain' })); const a = document.createElement('a'); a.href = u; a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); $('st').textContent = nm + ' baixado.'; }
+  catch (e) { $('st').textContent = 'Download não concluído: use Copiar.'; }
+};
+
+/* ---------- simulacao 3D antiga (desativada) ---------- */
+if (false) {
+const sim0 = (() => {
+  let ok = false, R, scene, cam, ctl, geo, mat, pts, nozzle, segs = [], n = 0, cur = 0, playing = false, last = 0, ctr, size = 100, pend = null;
+  const cv = $('c3'), hud = $('hud'), sl = $('sl');
+  const COL = { rapid: [1, .71, .33], down: [.6, .65, .71], cut: [1, .35, .24], lead: [.71, .55, 1] };
+  function init() {
+    if (ok || !window.THREE) return ok;
+    R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    R.setPixelRatio(Math.min(2, devicePixelRatio));
+    scene = new THREE.Scene();
+    cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1e6); cam.up.set(0, 0, 1);
+    ctl = new THREE.OrbitControls(cam, cv); ctl.enableDamping = true;
+    scene.add(new THREE.AmbientLight(0xffffff, .8)); const dl = new THREE.DirectionalLight(0xffffff, .6); dl.position.set(1, -1, 2); scene.add(dl);
+    nozzle = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 3, 24), new THREE.MeshStandardMaterial({ color: 0xd9e2ee, metalness: .5, roughness: .35 }));
+    cone.rotation.x = Math.PI / 2; cone.position.z = 1.5; cone.rotation.x = -Math.PI / 2; nozzle.add(cone);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 1.2, 8), new THREE.MeshBasicMaterial({ color: 0xff5a3c }));
+    beam.rotation.x = Math.PI / 2; beam.position.z = -.4; nozzle.add(beam);
+    scene.add(nozzle);
+    new ResizeObserver(resize).observe(cv);
+    ok = true; loop(0); return ok;
+  }
+  function resize() { if (!R) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  function vec(A, B) { const o = opts(), a = A * o.asign * Math.PI / 180, b = B * o.bsign * Math.PI / 180; return new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)); }
+  function build(path) {
+    if (geo) { scene.remove(geo); scene.remove(pts); }
+    segs = path.filter(p => !p.pierce);
+    const pos = new Float32Array(segs.length * 6), col = new Float32Array(segs.length * 6), bb = new THREE.Box3();
+    segs.forEach((s, i) => {
+      pos.set([s.a[0], s.a[1], s.a[2], s.b[0], s.b[1], s.b[2]], i * 6);
+      const c = COL[s.t] || COL.cut; col.set([...c, ...c], i * 6);
+      if (s.t !== 'rapid') { bb.expandByPoint(new THREE.Vector3(...s.a)); bb.expandByPoint(new THREE.Vector3(...s.b)); }
+    });
+    if (bb.isEmpty()) segs.forEach(s => bb.expandByPoint(new THREE.Vector3(...s.b)));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ vertexColors: true }));
+    const pp = path.filter(p => p.pierce), pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pp.flatMap(p => p.pierce)), 3));
+    pts = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x6aa5ff, size: 6, sizeAttenuation: false }));
+    scene.add(geo); scene.add(pts);
+    ctr = bb.isEmpty() ? new THREE.Vector3() : bb.getCenter(new THREE.Vector3());
+    size = bb.isEmpty() ? 100 : Math.max(10, bb.getSize(new THREE.Vector3()).length());
+    nozzle.scale.setScalar(size / 60);
+    n = segs.length; sl.max = n; sl.value = n; cur = n; setPos(n);
+    view('iso');
+  }
+  function view(v) {
+    if (!ok || !ctr) return;
+    const d = size * 1.4, o = { iso: [1, -1.2, .9], xy: [0, -0.001, 1], xz: [0, -1, 0], yz: [1, 0, 0] }[v];
+    cam.position.set(ctr.x + o[0] * d, ctr.y + o[1] * d, ctr.z + o[2] * d); ctl.target.copy(ctr); ctl.update();
+  }
+  function setPos(i) {
+    cur = Math.max(0, Math.min(n, i));
+    if (!geo) return;
+    geo.geometry.setDrawRange(0, Math.floor(cur) * 2);
+    const s = segs[Math.max(0, Math.ceil(cur) - 1)];
+    if (!s) { hud.textContent = ''; return; }
+    const f = cur - Math.floor(cur) || 1, p = new THREE.Vector3(...s.a).lerp(new THREE.Vector3(...s.b), cur >= n ? 1 : f);
+    nozzle.position.copy(p);
+    nozzle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vec(s.A, s.B));
+    const nm = { rapid: 'rápido', down: 'descida tracer', cut: 'corte', lead: 'lead-in/out' }[s.t] || s.t;
+    hud.innerHTML = 'X ' + p.x.toFixed(3) + '   Y ' + p.y.toFixed(3) + '   Z ' + p.z.toFixed(3) + '\nA ' + s.A.toFixed(3) + '   B ' + s.B.toFixed(3) + '\n' + nm + ' · ' + Math.ceil(cur) + '/' + n;
+  }
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!$('p-sim').hidden) {
+      if (playing) { const dt = Math.min(.05, (t - last) / 1000); cur += dt * 20 * +$('vel').value; if (cur >= n) { cur = n; playing = false; $('play').textContent = '▶'; } sl.value = cur; setPos(cur); }
+      ctl.update(); R.render(scene, cam);
+    }
+    last = t;
+  }
+  sl.oninput = () => { playing = false; $('play').textContent = '▶'; setPos(+sl.value); };
+  $('play').onclick = () => { if (!n) return; if (cur >= n) cur = 0; playing = !playing; $('play').textContent = playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir'); };
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+  return {
+    set(path) { pend = path; $('emp').hidden = !!path.length; if (!$('p-sim').hidden && init()) { build(path); pend = null; } },
+    show() { if (!init()) { $('emp').textContent = 'A biblioteca 3D não carregou.'; return; } resize(); if (pend) { build(pend); pend = null; } }
+  };
+})();
+}
+/* ---------- simulacao 3D (cabecote com laser liga/desliga) ---------- */
+function makeSim(sfx, panelId, onSeg) {
+  const g = k => $(k + sfx), cv = g('c3'), hud = g('hud'), sl = g('sl'), lz = g('lz'), playB = g('play'), velS = g('vel');
+  let ok = false, R, scene, cam, ctl, geo, ghost, pOn, pOff, noz, beam, glow, tipM, segs = [], segT = [], n = 0, cur = 0, playing = false, last = 0, ctr, size = 100, pend = null, lastLn = -1, lastOn = null;
+  const COL = { rapid: [1, .71, .33], down: [.6, .65, .71], feed: [.6, .65, .71], cut: [1, .35, .24], lead: [.71, .55, 1] };
+  function init() {
+    if (ok || !window.THREE) return ok;
+    R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    R.setPixelRatio(Math.min(2, devicePixelRatio));
+    scene = new THREE.Scene();
+    cam = new THREE.PerspectiveCamera(40, 1, 0.1, 1e6); cam.up.set(0, 0, 1);
+    ctl = new THREE.OrbitControls(cam, cv); ctl.enableDamping = true;
+    scene.add(new THREE.AmbientLight(0xffffff, .75)); const dl = new THREE.DirectionalLight(0xffffff, .7); dl.position.set(1, -1, 2); scene.add(dl);
+    noz = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 3.2, 28), new THREE.MeshStandardMaterial({ color: 0x8d9bb0, metalness: .6, roughness: .35 }));
+    body.rotation.x = Math.PI / 2; body.position.z = 5.3; noz.add(body);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1, 2.7, 28), new THREE.MeshStandardMaterial({ color: 0xd9e2ee, metalness: .5, roughness: .3 }));
+    cone.rotation.x = -Math.PI / 2; cone.position.z = 2.35; noz.add(cone);
+    tipM = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: .7, roughness: .3, emissive: 0x000000 });
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), tipM); tip.position.z = 1.05; noz.add(tip);
+    beam = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, 1.9, 10), new THREE.MeshBasicMaterial({ color: 0xff5a3c }));
+    beam.rotation.x = Math.PI / 2; beam.position.z = .1; noz.add(beam);
+    glow = new THREE.Mesh(new THREE.SphereGeometry(.6, 18, 12), new THREE.MeshBasicMaterial({ color: 0xff7a40, transparent: true, opacity: .5, depthWrite: false }));
+    noz.add(glow);
+    scene.add(noz);
+    new ResizeObserver(resize).observe(cv);
+    ok = true; requestAnimationFrame(loop); return ok;
+  }
+  function resize() { if (!R) return; const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  function vec(A, B) { const o = opts(), a = A * o.asign * Math.PI / 180, b = B * o.bsign * Math.PI / 180; return new THREE.Vector3(Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)); }
+  function pointsObj(arr, color) {
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3));
+    return new THREE.Points(pg, new THREE.PointsMaterial({ color, size: 7, sizeAttenuation: false }));
+  }
+  function build(list) {
+    [geo, ghost, pOn, pOff].forEach(o => o && scene.remove(o));
+    segs = list; n = segs.length;
+    const pos = new Float32Array(n * 6), col = new Float32Array(n * 6), bb = new THREE.Box3(), on = [], off = [];
+    segT = new Float64Array(n);
+    let prev = false;
+    segs.forEach((s, i) => {
+      pos.set([s.a[0], s.a[1], s.a[2], s.b[0], s.b[1], s.b[2]], i * 6);
+      const c = COL[s.t] || COL.cut; col.set([...c, ...c], i * 6);
+      if (s.t !== 'rapid') { bb.expandByPoint(new THREE.Vector3(...s.a)); bb.expandByPoint(new THREE.Vector3(...s.b)); }
+      if (s.on && !prev) on.push(...s.a); if (!s.on && prev) off.push(...s.a); prev = s.on;
+      const L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]);
+      segT[i] = Math.max(L, 1e-4) / ((s.f || (s.t === 'rapid' ? 20000 : 1000)) / 60) + (L < 1e-4 ? .02 : 0);
+    });
+    if (prev && n) off.push(...segs[n - 1].b);
+    if (bb.isEmpty()) segs.forEach(s => bb.expandByPoint(new THREE.Vector3(...s.b)));
+    const pa = new THREE.BufferAttribute(pos, 3);
+    const g1 = new THREE.BufferGeometry(); g1.setAttribute('position', pa); g1.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo = new THREE.LineSegments(g1, new THREE.LineBasicMaterial({ vertexColors: true }));
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', pa);
+    ghost = new THREE.LineSegments(g2, new THREE.LineBasicMaterial({ color: 0x9fb2c8, transparent: true, opacity: .16 }));
+    pOn = pointsObj(on, 0x3ddc84); pOff = pointsObj(off, 0xe6edf5);
+    scene.add(ghost); scene.add(geo); scene.add(pOn); scene.add(pOff);
+    ctr = bb.isEmpty() ? new THREE.Vector3() : bb.getCenter(new THREE.Vector3());
+    size = bb.isEmpty() ? 100 : Math.max(10, bb.getSize(new THREE.Vector3()).length());
+    noz.scale.setScalar(size / 60);
+    sl.max = n; sl.value = n; lastLn = -1; lastOn = null; setPos(n);
+    view('iso');
+  }
+  function view(v) {
+    if (!ok || !ctr) return;
+    resize();
+    const hf = cam.fov * Math.PI / 360, d = size * .5 / Math.sin(hf) / Math.min(1, cam.aspect || 1) * 1.08;
+    let o;
+    if (v === 'fit') { const dv = cam.position.clone().sub(ctl.target); o = dv.lengthSq() > 1e-9 ? [dv.x, dv.y, dv.z] : [1, -1, .8]; }
+    else o = { iso: [1, -1, .8], iso2: [-1, -1, .8], iso3: [-1, 1, .8], iso4: [1, 1, .8], xy: [0, -0.001, 1], xz: [0, -1, 0], yz: [1, 0, 0] }[v] || [1, -1, .8];
+    const u = new THREE.Vector3(o[0], o[1], o[2]).normalize();
+    cam.position.set(ctr.x + u.x * d, ctr.y + u.y * d, ctr.z + u.z * d); ctl.target.copy(ctr); ctl.update();
+  }
+  function laser(on) {
+    beam.visible = glow.visible = on;
+    tipM.emissive.setHex(on ? 0xff3a1a : 0x000000);
+    if (on !== lastOn) { lastOn = on; lz.textContent = on ? 'LASER LIGADO' : 'LASER DESLIGADO'; lz.classList.toggle('on', on); }
+  }
+  function setPos(i) {
+    cur = Math.max(0, Math.min(n, i));
+    if (!geo) return;
+    geo.geometry.setDrawRange(0, Math.floor(cur) * 2);
+    const k = cur <= 0 ? 0 : Math.ceil(cur) - 1, s = segs[k];
+    if (!s) { hud.textContent = ''; laser(false); return; }
+    const f = cur <= 0 ? 0 : (cur - Math.floor(cur) || 1), p = new THREE.Vector3(...s.a).lerp(new THREE.Vector3(...s.b), cur >= n ? 1 : f);
+    noz.position.copy(p);
+    noz.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), vec(s.A, s.B));
+    laser(!!s.on && cur > 0);
+    const nm = { rapid: 'rápido G00', down: 'descida do tracer', feed: 'avanço sem laser', cut: 'corte', lead: 'lead-in/out' }[s.t] || s.t;
+    hud.textContent = 'X ' + p.x.toFixed(3) + '   Y ' + p.y.toFixed(3) + '   Z ' + p.z.toFixed(3) + '\nA ' + s.A.toFixed(3) + '   B ' + s.B.toFixed(3) + (s.f && s.t !== 'rapid' ? '   F ' + Math.round(s.f) : '') +
+      '\n' + nm + (s.tr !== undefined ? ' · tracer ' + (s.tr ? 'ON' : 'OFF') : '') + (s.ln !== undefined ? ' · linha ' + (s.ln + 1) : '') + ' · ' + Math.ceil(cur) + '/' + n;
+    if (onSeg && s.ln !== undefined && s.ln !== lastLn) { lastLn = s.ln; onSeg(s); }
+  }
+  function advance(dt) {
+    let rem = dt * +velS.value;
+    while (rem > 0 && cur < n) {
+      const i = Math.floor(cur), T = segT[i], left = (1 - (cur - i)) * T;
+      if (rem >= left) { rem -= left; cur = i + 1; } else { cur += rem / T; rem = 0; }
+    }
+  }
+  function stop() { playing = false; playB.textContent = '▶'; playB.setAttribute('aria-label', 'Reproduzir'); }
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (!$(panelId).hidden) {
+      if (playing) { advance(Math.min(.05, (t - last) / 1000)); if (cur >= n) { cur = n; stop(); } sl.value = cur; setPos(cur); }
+      if (glow.visible) glow.scale.setScalar(1 + .3 * Math.sin(t / 45) + .15 * Math.sin(t / 13));
+      ctl.update(); R.render(scene, cam);
+    }
+    last = t;
+  }
+  sl.step = 'any';
+  sl.oninput = () => { stop(); setPos(+sl.value); };
+  playB.onclick = () => { if (!n) return; if (cur >= n) cur = 0; playing = !playing; playB.textContent = playing ? '❚❚' : '▶'; playB.setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir'); };
+  document.querySelectorAll('#' + panelId + ' [data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+  return {
+    set(list) { pend = list; g('emp').hidden = !!list.length; if (!$(panelId).hidden && init()) { build(list); pend = null; } },
+    show() { if (!init()) { g('emp').hidden = false; g('emp').textContent = 'A biblioteca 3D não carregou.'; return; } resize(); if (pend) { build(pend); pend = null; } },
+    seek(i) { stop(); setPos(i); sl.value = cur; }
+  };
+}
+const aptSegs = path => path.filter(p => !p.pierce).map(s => ({ a: s.a, b: s.b, A: s.A, B: s.B, t: s.t, on: s.t === 'cut' || s.t === 'lead', f: s.t === 'rapid' ? 20000 : s.t === 'down' ? 300 : 1000 }));
+const sim = makeSim('', 'p-sim');
+
+/* ---------- leitor de NC ---------- */
+let ncTxt = '', ncName = '', ncRes = null, curEl = null;
+const lst = $('lst');
+const simN = makeSim('n', 'p-nc', s => {
+  if (curEl) curEl.classList.remove('cur');
+  curEl = lst.children[s.ln]; if (!curEl) return;
+  curEl.classList.add('cur');
+  const top = curEl.offsetTop, h = lst.clientHeight;
+  if (top < lst.scrollTop + 20 || top > lst.scrollTop + h - 40) lst.scrollTop = top - h / 2;
+});
+const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function runNC() {
+  if (!ncTxt) { $('stn').textContent = 'Escolha um arquivo NC ou cole o texto.'; return; }
+  const t0 = performance.now();
+  try { ncRes = NCReader.parse(ncTxt, { rapidF: 20000 }); }
+  catch (err) { $('stn').textContent = 'Erro ao ler o NC: ' + err.message; return; }
+  const s = ncRes.stats;
+  const k = [[s.ons, 'vezes que o laser liga', 1], [(s.cut / 1000).toFixed(2) + ' m', 'corte com laser'], [(s.rapid / 1000).toFixed(2) + ' m', 'rápidos G00'],
+    [mmss(s.tcut), 'tempo de corte (F)'], [mmss(s.tall), 'tempo total aprox.'], [s.arcs, 'arcos G02/G03/G12'], [s.pierce, 'piercings (G24)'], [ncRes.lines.length, 'linhas']];
+  $('kpisn').innerHTML = k.map(x => '<div class="kpi' + (x[2] ? ' l' : '') + '"><b>' + esc(String(x[0])) + '</b><span>' + x[1] + '</span></div>').join('');
+  const w = ncRes.warn;
+  $('msgsn').innerHTML = w.length ? '<div class="msg"><b>' + w.length + ' aviso' + (w.length > 1 ? 's' : '') + '</b><ul>' + w.slice(0, 8).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
+    : '<div class="msg ok"><b>Leitura sem avisos.</b> ' + ncRes.segs.length + ' movimentos' + (ncRes.nsubs ? ', ' + ncRes.nsubs + ' subprogramas expandidos' : '') + '.</div>';
+  const L = ncRes.lines, max = Math.min(L.length, 20000);
+  let h = '';
+  for (let i = 0; i < max; i++) h += '<span' + (ncRes.lineOn[i] ? ' class="lon"' : '') + '>' + (esc(L[i]) || ' ') + '</span>';
+  lst.innerHTML = h; curEl = null;
+  $('lstt').textContent = 'Programa · ' + ncName;
+  $('stn').textContent = 'Lido em ' + Math.round(performance.now() - t0) + ' ms' + (L.length > max ? ' (listagem limitada a 20000 linhas)' : '') + '.';
+  simN.set(ncRes.segs);
+}
+lst.onclick = e => {
+  const sp = e.target.closest('span'); if (!sp || !ncRes) return;
+  const i = [...lst.children].indexOf(sp), k = ncRes.segs.findIndex(s => s.ln === i);
+  if (k < 0) { $('stn').textContent = 'A linha ' + (i + 1) + ' não tem movimento.'; return; }
+  simN.seek(k + 1);
+};
+{
+  const lb = $('lstbox'), hd = $('lsth'), LK = 'mazak-nc-lista';
+  let st = { fl: false, lock: false, x: null, y: 80, w: 440, h: 520 };
+  try { Object.assign(st, JSON.parse(localStorage.getItem(LK) || '{}')); } catch (e) {}
+  const sv = () => { try { localStorage.setItem(LK, JSON.stringify(st)); } catch (e) {} };
+  function place() {
+    const W = innerWidth, H = innerHeight;
+    st.w = Math.min(Math.max(260, st.w), W - 16); st.h = Math.min(Math.max(200, st.h), H - 16);
+    if (st.x === null) st.x = W - st.w - 16;
+    st.x = Math.min(Math.max(8, st.x), W - st.w - 8); st.y = Math.min(Math.max(8, st.y), H - st.h - 8);
+    Object.assign(lb.style, { left: st.x + 'px', top: st.y + 'px', width: st.w + 'px', height: st.h + 'px' });
+  }
+  function apply() {
+    lb.classList.toggle('float', st.fl); lb.classList.toggle('lock', st.fl && st.lock);
+    if (st.fl) place(); else lb.removeAttribute('style');
+    $('lfl').textContent = st.fl ? 'Encaixar' : 'Soltar';
+    $('lfl').title = st.fl ? 'Voltar o painel para o lugar original' : 'Soltar o painel para arrastar';
+    const dk = !st.fl && st.lh; lst.style.height = dk ? st.lh + 'px' : ''; lst.style.maxHeight = dk ? 'none' : '';
+    $('llk').hidden = !st.fl; $('llk').textContent = st.lock ? 'Destravar' : 'Travar'; $('llk').setAttribute('aria-pressed', st.lock);
+  }
+  $('lfl').onclick = () => { st.fl = !st.fl; if (st.fl) st.lock = false; apply(); sv(); };
+  $('llk').onclick = () => { st.lock = !st.lock; apply(); sv(); };
+  { const pl = $('lpl'), pn = $('playn'); pl.onclick = () => pn.click();
+    new MutationObserver(() => { pl.textContent = pn.textContent; pl.setAttribute('aria-label', pn.getAttribute('aria-label') || 'Reproduzir'); }).observe(pn, { childList: true, characterData: true, subtree: true, attributes: true }); }
+  lb.querySelectorAll('.rz').forEach(hz => hz.addEventListener('pointerdown', e => {
+    if (st.fl && st.lock) return;
+    e.preventDefault(); e.stopPropagation(); hz.setPointerCapture(e.pointerId);
+    const d = hz.dataset.d, s0 = { x: st.x, y: st.y, w: st.w, h: st.h, lh: lst.offsetHeight }, x0 = e.clientX, y0 = e.clientY;
+    const mv = ev => {
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!st.fl) { st.lh = Math.max(160, s0.lh + dy); lst.style.height = st.lh + 'px'; lst.style.maxHeight = 'none'; return; }
+      if (d.includes('e')) st.w = Math.max(260, s0.w + dx);
+      if (d.includes('w')) { const w = Math.max(260, s0.w - dx); st.x = s0.x + s0.w - w; st.w = w; }
+      if (d.includes('s')) st.h = Math.max(200, s0.h + dy);
+      if (d.includes('n')) { const hh = Math.max(200, s0.h - dy); st.y = s0.y + s0.h - hh; st.h = hh; }
+      place();
+    };
+    const up = () => { hz.removeEventListener('pointermove', mv); hz.removeEventListener('pointerup', up); hz.removeEventListener('pointercancel', up); sv(); };
+    hz.addEventListener('pointermove', mv); hz.addEventListener('pointerup', up); hz.addEventListener('pointercancel', up);
+  }));
+  let drag = null;
+  hd.addEventListener('pointerdown', e => { if (!st.fl || st.lock || e.target.closest('button')) return; drag = { dx: e.clientX - st.x, dy: e.clientY - st.y }; hd.setPointerCapture(e.pointerId); e.preventDefault(); });
+  hd.addEventListener('pointermove', e => { if (!drag) return; st.x = e.clientX - drag.dx; st.y = e.clientY - drag.dy; place(); });
+  const end = () => { if (drag) { drag = null; sv(); } };
+  hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  new ResizeObserver(() => { if (!st.fl || st.lock || drag) return; const w = lb.offsetWidth, h = lb.offsetHeight; if (w && h && (Math.abs(w - st.w) > 1 || Math.abs(h - st.h) > 1)) { st.w = w; st.h = h; sv(); } }).observe(lb);
+  addEventListener('resize', () => { if (st.fl) place(); });
+  apply();
+}
+{
+  const dz = $('dropn'), fi = $('filen');
+  dz.onclick = () => fi.click();
+  dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+  ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('on'); }));
+  const rd = f => { const r = new FileReader(); r.onload = () => { ncTxt = String(r.result); ncName = f.name; $('pasten').value = ''; runNC(); }; r.readAsText(f, 'latin1'); };
+  dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) rd(f); });
+  fi.onchange = () => { if (fi.files[0]) rd(fi.files[0]); };
+  $('gon').onclick = () => { const p = $('pasten').value.trim(); if (p) { ncTxt = p; ncName = 'texto colado'; } runNC(); };
+  $('usen').onclick = () => { if (!res) { $('stn').textContent = 'Converta um APT primeiro.'; return; } ncTxt = res.nc; ncName = 'O' + String(opts().prg).padStart(4, '0') + ' (convertido do APT)'; runNC(); };
+}
+
+/* ---------- abre com o exemplo ---------- */
+apt = $('sample').textContent.trim() + '\n'; aptName = 'exemplo (trecho do Manufacturing Program.1)'; run();
+}
+
+</script>
+<script>
+(() => {
+'use strict';
+/* Leitor NC 6 eixos (X Y Z A B + C da placa) */
+function parseC6(text) {
+  var D = Math.PI / 180;
+  var raw = text.replace(/\r/g, '').split('\n');
+  var subs = {}, main = [], curSub = null, seenMain = false, ended = false;
+  raw.forEach(function (l, i) {
+    var t = l.replace(/\([^)]*\)/g, '').trim(), m = /^O0*(\d+)/i.exec(t);
+    if (m) { if (!seenMain && !ended) { seenMain = true; curSub = null; return; } curSub = ('0000' + m[1]).slice(-4); subs[curSub] = []; return; }
+    if (curSub) { if (/\bM99\b/i.test(t)) curSub = null; else subs[curSub].push(i); return; }
+    if (!ended) { main.push(i); if (/\bM(30|02|2)\b/i.test(t)) ended = true; }
+  });
+  var FB = { '0155': 1, '0153': 1, '0154': 1, '0152': 0 };
+  var S = { p: [0, 0, 0], a: 0, b: 0, c: 0, mode: 0, abs: true, f: 1000, on: false, tr: false, mid: null };
+  var L = { a: 0, b: 0, c: 0 };
+  var segs = [], warn = [], lineOn = new Array(raw.length).fill(0);
+  var st = { cut: 0, rapid: 0, ons: 0, pierce: 0, arcs: 0, cmin: 0, cmax: 0, hasC: false, rapOn: 0 };
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function mul(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function seg(a, b, A, B, C, ln, fm) {
+    var md = fm === undefined ? S.mode : fm, t = md === 0 ? 'rapid' : (S.on ? 'cut' : 'feed');
+    var l = len(sub(b, a));
+    segs.push({ a: a, b: b, A0: L.a, A1: A, B0: L.b, B1: B, C0: L.c, C1: C, t: t, on: S.on && t !== 'rapid', tr: S.tr, ln: ln, f: t === 'rapid' ? 20000 : S.f });
+    if (t === 'rapid') { st.rapid += l; if (S.on && (l > 0.001 || Math.abs(C - L.c) > 0.001)) { st.rapOn++; if (st.rapOn <= 3) warn.push('Rápido G00 com o laser ligado na linha ' + (ln + 1)); } }
+    else if (t === 'cut') st.cut += l;
+    st.cmin = Math.min(st.cmin, C); st.cmax = Math.max(st.cmax, C);
+    L = { a: A, b: B, c: C };
+  }
+  function beam(on) { if (on && !S.on) st.ons++; S.on = on; }
+  function exec(lines, depth) {
+    for (var x = 0; x < lines.length; x++) {
+      var ln = lines[x], code = raw[ln].replace(/\([^)]*\)/g, ' ').replace(/;.*$/, '').toUpperCase();
+      var W = {}, G = [], M = [], re = /([A-Z])\s*([-+]?\d*\.?\d+)/g, m;
+      while ((m = re.exec(code))) { if (m[1] === 'G') G.push(+m[2]); else if (m[1] === 'M') M.push(+m[2]); else if (!(m[1] in W)) W[m[1]] = +m[2]; }
+      var g12 = false, nomove = false;
+      G.forEach(function (g) {
+        if (g === 0 || g === 1 || g === 2 || g === 3) S.mode = g;
+        else if (g === 90) S.abs = true; else if (g === 91) S.abs = false;
+        else if (g === 12) g12 = true;
+        else if (g === 28 || g === 92 || g === 30 || g === 53) nomove = true;
+        else if (g === 24) st.pierce++;
+      });
+      if ('F' in W && S.mode !== 0) S.f = W.F || S.f;
+      M.forEach(function (mm) { if (mm === 22) beam(true); else if (mm === 23) beam(false); else if (mm === 32) S.tr = true; else if (mm === 31) S.tr = false; });
+      if (M.indexOf(98) >= 0 && 'P' in W) {
+        var key = ('0000' + Math.round(W.P)).slice(-4), rep = Math.max(1, Math.round(W.L || 1));
+        if (subs[key]) { if (depth < 8) for (var r = 0; r < rep; r++) exec(subs[key], depth + 1); }
+        else if (key in FB) { beam(!!FB[key]); if (key === '0155') st.pierce++; }
+        else warn.push('Subprograma O' + key + ' não encontrado (linha ' + (ln + 1) + ').');
+        lineOn[ln] = S.on ? 1 : 0; continue;
+      }
+      if (M.indexOf(30) >= 0 || M.indexOf(2) >= 0) { lineOn[ln] = S.on ? 1 : 0; return; }
+      if ('C' in W) st.hasC = true;
+      var hasAx = 'X' in W || 'Y' in W || 'Z' in W || 'A' in W || 'B' in W || 'C' in W;
+      if (nomove) {
+        if (G.indexOf(92) >= 0) { if ('X' in W) S.p[0] = W.X; if ('Y' in W) S.p[1] = W.Y; if ('Z' in W) S.p[2] = W.Z; if ('A' in W) S.a = W.A; if ('B' in W) S.b = W.B; if ('C' in W) S.c = W.C; S.p = S.p.slice(); L = { a: S.a, b: S.b, c: S.c }; }
+        lineOn[ln] = S.on ? 1 : 0; continue;
+      }
+      if (!hasAx && !(S.mode >= 2 && ('I' in W || 'J' in W))) { lineOn[ln] = S.on ? 1 : 0; continue; }
+      var tp = S.p.slice(), ta = S.a, tb = S.b, tc = S.c;
+      ['X', 'Y', 'Z'].forEach(function (k, i) { if (k in W) tp[i] = S.abs ? W[k] : S.p[i] + W[k]; });
+      if ('A' in W) ta = S.abs ? W.A : S.a + W.A; if ('B' in W) tb = S.abs ? W.B : S.b + W.B; if ('C' in W) tc = S.abs ? W.C : S.c + W.C;
+      if (g12) { S.mid = { p: tp, a: ta, b: tb, c: tc }; lineOn[ln] = S.on ? 1 : 0; continue; }
+      if (S.mid) {
+        var md = S.mid; S.mid = null;
+        var u = sub(md.p, S.p), w = sub(tp, S.p), n = cross(u, w), nn = dot(n, n);
+        if (nn < 1e-10) { seg(S.p, md.p, md.a, md.b, md.c, ln, 1); seg(md.p, tp, ta, tb, tc, ln, 1); }
+        else {
+          var c = add(S.p, mul(cross(sub(mul(w, dot(u, u)), mul(u, dot(w, w))), n), 1 / (2 * nn)));
+          var rr = len(sub(S.p, c)), e1 = mul(sub(S.p, c), 1 / rr), e2 = cross(mul(n, 1 / Math.sqrt(nn)), e1);
+          var ang = function (q) { var d = sub(q, c), v = Math.atan2(dot(d, e2), dot(d, e1)); return v < 0 ? v + 2 * Math.PI : v; };
+          var am = ang(md.p), ae = ang(tp) || 2 * Math.PI, ks = Math.max(8, Math.ceil(ae / (6 * D))), prev = S.p, a0 = S.a, b0 = S.b, c0 = S.c;
+          for (var k = 1; k <= ks; k++) {
+            var th = ae * k / ks, q = k === ks ? tp : add(c, add(mul(e1, rr * Math.cos(th)), mul(e2, rr * Math.sin(th)))), f1, A_, B_, C_;
+            if (th <= am) { f1 = th / am; A_ = a0 + (md.a - a0) * f1; B_ = b0 + (md.b - b0) * f1; C_ = c0 + (md.c - c0) * f1; }
+            else { f1 = (th - am) / (ae - am); A_ = md.a + (ta - md.a) * f1; B_ = md.b + (tb - md.b) * f1; C_ = md.c + (tc - md.c) * f1; }
+            seg(prev, q, A_, B_, C_, ln, 1); prev = q;
+          }
+          st.arcs++;
+        }
+      } else if (S.mode === 2 || S.mode === 3) {
+        var p0 = S.p, dx = tp[0] - p0[0], dy = tp[1] - p0[1], cc = null;
+        if ('I' in W || 'J' in W) cc = [p0[0] + (W.I || 0), p0[1] + (W.J || 0)];
+        else if ('R' in W) {
+          var R = W.R, d = Math.hypot(dx, dy);
+          if (d > 1e-6 && Math.abs(R) >= d / 2 - 1e-3) {
+            var h = Math.sqrt(Math.max(0, R * R - d * d / 4)), sg = (S.mode === 3 ? 1 : -1) * (R < 0 ? -1 : 1);
+            cc = [p0[0] + dx / 2 - sg * h * dy / d, p0[1] + dy / 2 + sg * h * dx / d];
+          } else warn.push('Arco com R inválido na linha ' + (ln + 1));
+        }
+        if (!cc) seg(p0, tp, ta, tb, tc, ln);
+        else {
+          var r0 = Math.hypot(p0[0] - cc[0], p0[1] - cc[1]), s0 = Math.atan2(p0[1] - cc[1], p0[0] - cc[0]), sw = Math.atan2(tp[1] - cc[1], tp[0] - cc[0]) - s0;
+          if (S.mode === 3) { while (sw <= 1e-9) sw += 2 * Math.PI; } else { while (sw >= -1e-9) sw -= 2 * Math.PI; }
+          var ns = Math.max(6, Math.ceil(Math.abs(sw) / (6 * D))), pv = p0, A0 = S.a, B0 = S.b, C0 = S.c;
+          for (var j = 1; j <= ns; j++) {
+            var tt = j / ns, an = s0 + sw * tt;
+            var qq = j === ns ? tp : [cc[0] + r0 * Math.cos(an), cc[1] + r0 * Math.sin(an), p0[2] + (tp[2] - p0[2]) * tt];
+            seg(pv, qq, A0 + (ta - A0) * tt, B0 + (tb - B0) * tt, C0 + (tc - C0) * tt, ln); pv = qq;
+          }
+          st.arcs++;
+        }
+      } else seg(S.p, tp, ta, tb, tc, ln);
+      S.p = tp; S.a = ta; S.b = tb; S.c = tc;
+      lineOn[ln] = S.on ? 1 : 0;
+    }
+  }
+  exec(main, 0);
+  if (S.on) warn.push('O programa termina com o laser ligado.');
+  if (st.rapOn > 3) warn.push('Total de ' + st.rapOn + ' rápidos com o laser ligado.');
+  return { segs: segs, warn: warn, stats: st, lines: raw, lineOn: lineOn };
+}
+
+/* Programa de exemplo: tubo D60 com furo no topo, rasgo helicoidal (X+C), furo a C180 e corte de separacao girando C */
+function sampleC6() {
+  var R = 30, o = ['%', 'O0600 (EXEMPLO TUBO D60 - PLACA EIXO C)', 'G90 G21 G64', 'G92 X0 Y0 Z0 A0 B0 C0', '(TUBO D60 - X0 NA FACE USINADA, EIXO DO TUBO EM Y0 Z0)'];
+  var f = function (v) { return (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3); };
+  function on(x, y, z, a, b, c) { o.push('G00 X' + f(x) + ' Y' + f(y) + ' Z' + f(z + 15) + ' A' + f(a) + ' B' + f(b) + ' C' + f(c)); o.push('G00 Z' + f(z + 1)); o.push('M32'); o.push('M22'); o.push('G24 S1000 P200 Q25 R0.10'); o.push('G01 S1000 P1000 Q100 F2500'); }
+  function off(z) { o.push('M23'); o.push('M31'); o.push('G00 Z' + f(z + 40)); }
+  function hole(xc, rh, c) {
+    return contour('FURO D' + 2 * rh + ' EM C' + c, rp(xc, rh, 48, 0), c, 0, 1);
+    var pts = [];
+    for (var i = 0; i <= 48; i++) { var t = i / 48 * 2 * Math.PI, y = rh * Math.sin(t), x = xc + rh * Math.cos(t), z = Math.sqrt(R * R - y * y), b = Math.asin(y / R) * 180 / Math.PI; pts.push([x, y, z, b]); }
+    on(pts[0][0], pts[0][1], pts[0][2] + 0, 90, pts[0][3], c); o.push('G01 Z' + f(pts[0][2]));
+    pts.slice(1).forEach(function (p) { o.push('G01 X' + f(p[0]) + ' Y' + f(p[1]) + ' Z' + f(p[2]) + ' A90.000 B' + f(p[3])); });
+    off(R);
+  }
+      var dg = Math.PI / 180, LEAD = 10, TILT = 5, pA = null;
+    o.push('(LEAD ' + LEAD + ' E TILT ' + TILT + ' GRAUS EM TODAS AS OPERACOES)');
+    function nrm(v) { var l = Math.hypot(v[0], v[1], v[2]); return l > 1e-9 ? [v[0] / l, v[1] / l, v[2] / l] : null; }
+    function lt(n, t) {
+      n = nrm(n); var d = t[0] * n[0] + t[1] * n[1] + t[2] * n[2]; t = nrm([t[0] - d * n[0], t[1] - d * n[1], t[2] - d * n[2]]) || nrm([1 - n[0] * n[0], -n[0] * n[1], -n[0] * n[2]]) || [0, 1, 0];
+      var s = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], cl = Math.cos(LEAD * dg), sl = Math.sin(LEAD * dg), ct = Math.cos(TILT * dg), stl = Math.sin(TILT * dg);
+      var v = nrm([0, 1, 2].map(function (i) { return n[i] * cl * ct + t[i] * sl + s[i] * stl; }));
+      var a = Math.atan2(v[1], v[0]) / dg; if (pA !== null) { while (a - pA > 180) a -= 360; while (a - pA < -180) a += 360; } pA = a;
+      return [a, Math.acos(Math.max(-1, Math.min(1, v[2]))) / dg];
+    }
+  function ab(y, z, bev) { if (!bev) return [90, Math.asin(y / R) / dg]; var vx = Math.tan(bev * dg), vy = y / R, vz = z / R, l = Math.hypot(vx, vy, vz); return [Math.atan2(vy, vx) / dg, Math.acos(vz / l) / dg]; }
+  function rp(xc, r, k, rt) { var v = []; for (var i = 0; i < k; i++) { var t = (rt + i * 360 / k) * dg; v.push([xc + r * Math.cos(t), r * Math.sin(t)]); } return v; }
+  function slot(xc, hl, r, phi) { var v = [], ux = Math.cos(phi * dg), uy = Math.sin(phi * dg); [1, -1].forEach(function (sg) { for (var k = 0; k <= 8; k++) { var t = (phi - 90 + (sg < 0 ? 180 : 0) + k * 22.5) * dg; v.push([xc + sg * hl * ux + r * Math.cos(t), sg * hl * uy + r * Math.sin(t)]); } }); return v; }
+  function contour(t, vs, c, bev, nd) {
+    o.push('(' + t + ')');
+    var pts = [];
+    for (var i = 0; i < vs.length; i++) { var p = vs[i], q = vs[(i + 1) % vs.length]; for (var j = 0; j < nd; j++) { var u = j / nd; pts.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); } }
+    pts.push(pts[0]);
+    var Q = pts.map(function (p) { return [p[0], p[1], Math.sqrt(R * R - p[1] * p[1])]; }), bt = bev ? Math.tan(bev * dg) : 0; pA = null;
+      var P = Q.map(function (p, i) { var q = Q[i + 1] || p, r = Q[i + 1] ? p : Q[i - 1], a = lt([bt, p[1] / R, p[2] / R], [q[0] - r[0], q[1] - r[1], q[2] - r[2]]); return [p[0], p[1], p[2], a[0], a[1]]; });
+    on(P[0][0], P[0][1], P[0][2], P[0][3], P[0][4], c); o.push('G01 Z' + f(P[0][2]));
+    P.slice(1).forEach(function (p) { o.push('G01 X' + f(p[0]) + ' Y' + f(p[1]) + ' Z' + f(p[2]) + ' A' + f(p[3]) + ' B' + f(p[4])); });
+    off(R);
+  }
+  [0, 120, 240].forEach(function (c) { contour('TRIANGULO EM X-640 C' + c, rp(-640, 10, 3, 90), c, 0, 6); });
+  [-590, -560, -530, -500].forEach(function (x) {
+    [0, 90, 180, 270].forEach(function (c) {
+      var sq = c % 180 === 0;
+      contour((sq ? 'QUADRADO 12X12' : 'LOSANGO 12X12') + ' EM X' + x + ' C' + c, rp(x, 6 * Math.SQRT2, 4, sq ? 45 : 0), c, 0, 5);
+    });
+  });
+  contour('RASGO DIAGONAL 45 GRAUS COM BICO INCLINADO 15 GRAUS EM C60', slot(-365, 14, 4, 45), 60, 15, 2);
+  contour('RASGO DIAGONAL -45 GRAUS COM BICO INCLINADO 15 GRAUS EM C240', slot(-365, 14, 4, -45), 240, 15, 2);
+  hole(-420, 12, 0);
+  [0, 120, 240].forEach(function (c0, i) {
+    o.push('(RASGO HELICOIDAL ' + (i + 1) + ' DE 3: X E C JUNTOS, INICIO EM C' + c0 + ')');
+    pA = null; var h1 = lt([0, 0, 1], [100, R * 120 * dg, 0]), h2 = lt([0, 0, 1], [1, 0, 0]), h3 = lt([0, 0, 1], [-100, -R * 120 * dg, 0]), h4 = lt([0, 0, 1], [-1, 0, 0]);
+      on(-320, 0, R, h1[0], h1[1], c0); o.push('G01 Z' + f(R));
+    o.push('G01 X-220.000 C' + f(c0 + 120) + ' F1500'); o.push('G01 X-210.000 A' + f(h2[0]) + ' B' + f(h2[1])); o.push('G01 X-310.000 C' + f(c0) + ' A' + f(h3[0]) + ' B' + f(h3[1])); o.push('G01 X-320.000 A' + f(h4[0]) + ' B' + f(h4[1]));
+    off(R);
+  });
+  [0, 120, 240].forEach(function (c) { contour('JANELA 40X14 CHANFRADA 30 GRAUS EM C' + c, [[-195, -7], [-155, -7], [-155, 7], [-195, 7]], c, 30, 8); });
+  hole(-120, 10, 180);
+  o.push('(CORTE DE SEPARACAO: GIRA C 360 COM O LASER PARADO NO TOPO)');
+  pA = null; var hs = lt([0, 0, 1], [0, 1, 0]); on(0, 0, R, hs[0], hs[1], 180); o.push('G01 Z' + f(R)); o.push('G01 C540.000 F2500'); off(R);
+  o.push('G00 Z150.000 A0 B0'); o.push('G00 C0'); o.push('M30'); o.push('%');
+  return o.join('\n');
+}
+
+/* ---------- aba Maquina 6 eixos: cabecote A/B + placa de 3 castanhas no eixo C ---------- */
+const $ = id => document.getElementById(id), D = Math.PI / 180;
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const KEY = 'mazak-c6-cfg', DEF = { od: '', w: 3, len: '', cx: '', ay: 0, az: 0, cs: 1, dx: 0, dc: 0, auto: true, mq: true };
+let P = Object.assign({}, DEF);
+try { Object.assign(P, JSON.parse(localStorage.getItem(KEY) || '{}') || {}); } catch (e) {}
+const FIELDS = ['od', 'w', 'len', 'cx', 'ay', 'az', 'cs', 'dx', 'dc'];
+FIELDS.forEach(k => $('k' + k).value = P[k]);
+$('kauto').checked = !!P.auto; $('kmq').checked = !!P.mq;
+const sv = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} };
+const num = (v, d) => { const x = parseFloat(v); return isNaN(x) ? d : x; };
+
+let cut = null;
+let txt = '', name = '', res = null, ok = false, Rn, scene, cam, ctl, mach = null, rot = null, pathObj = null;
+let gantry, carY, ram, headA, headB, beam, glow, tipM, steps = [], n = 0, cur = 0, playing = false, last = 0, lastLn = -1, lastOn = null, curEl = null, fit = null, follow = false, prevTip = null;
+const LB = 130; /* pivo do B ate a ponta do bico */
+const COL = { rapid: [1, .71, .33], feed: [.6, .65, .71], cut: [1, .35, .24] };
+const lst = $('klst');
+
+function asg() { const a = $('asign'), b = $('bsign'); return [a ? +a.value || 1 : 1, b ? +b.value || 1 : 1]; }
+function toPart(p, C) {
+  const d1 = p[1] - fit.ay, d2 = p[2] - fit.az, g = -fit.cs * C * D, c = Math.cos(g), s = Math.sin(g);
+  return [p[0], d1 * c - d2 * s, d1 * s + d2 * c];
+}
+
+/* ---------- leitura e preparo ---------- */
+function prepare() {
+  const segs = res.segs, cutR = [];
+  let xmin = 1e9, xmax = -1e9;
+  fit = { ay: num(P.ay, 0), az: num(P.az, 0), cs: +P.cs || 1, dx: num(P.dx, 0), dc: num(P.dc, 0) };
+  segs.forEach(s => {
+    [s.a, s.b].forEach((p, i) => {
+      const q = toPart(p, i ? s.C1 : s.C0);
+      if (s.t !== 'rapid') { xmin = Math.min(xmin, q[0]); xmax = Math.max(xmax, q[0]); }
+      if (s.t === 'cut') cutR.push(Math.hypot(q[1], q[2]));
+    });
+  });
+  if (xmin > xmax) { xmin = 0; xmax = 300; }
+  cutR.sort((a, b) => a - b);
+  const odA = cutR.length ? Math.max(6, 2 * cutR[cutR.length >> 1]) : 60, cxA = xmin - 40, lenA = xmax - cxA + 60;
+  $('kod').placeholder = 'auto ' + odA.toFixed(1); $('klen').placeholder = 'auto ' + Math.round(lenA); $('kcx').placeholder = 'auto ' + Math.round(cxA);
+  fit.od = P.auto ? odA : num(P.od, odA);
+  fit.cx = P.auto ? cxA : num(P.cx, cxA);
+  fit.len = P.auto ? lenA : num(P.len, lenA);
+  fit.w = Math.min(num(P.w, 3), fit.od / 2 - .5);
+  fit.R = fit.od / 2;
+  /* passos finos: C e A/B interpolados, percurso no referencial do tubo */
+  steps = [];
+  segs.forEach(s => {
+    const k = Math.max(1, Math.ceil(Math.abs(s.C1 - s.C0) / 2), Math.ceil(Math.max(Math.abs(s.A1 - s.A0), Math.abs(s.B1 - s.B0)) / 4));
+    let pa = s.a, ca = s.C0, aa = s.A0, ba = s.B0;
+    for (let i = 1; i <= k; i++) {
+      const t = i / k, pb = [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t, s.a[2] + (s.b[2] - s.a[2]) * t];
+      const cb = s.C0 + (s.C1 - s.C0) * t, ab = s.A0 + (s.A1 - s.A0) * t, bb = s.B0 + (s.B1 - s.B0) * t;
+      const lm = Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]), lr = Math.abs(cb - ca) * D * fit.R;
+      steps.push({ pa, pb, ca, cb, aa, ab, ba, bb, qa: toPart(pa, ca), qb: toPart(pb, cb), t: s.t, on: s.on, tr: s.tr, ln: s.ln, f: s.f,
+        T: Math.max(Math.hypot(lm, lr), 1e-4) / (s.f / 60) + (lm + lr < 1e-4 ? .02 : 0) });
+      pa = pb; ca = cb; aa = ab; ba = bb;
+    }
+  });
+  n = steps.length;
+}
+
+function load(text, nm) {
+  txt = text; name = nm;
+  try { res = parseC6(txt); } catch (e) { $('kst').textContent = 'Erro ao ler: ' + e.message; return; }
+  const s = res.stats, turns = (s.cmax - s.cmin) / 360;
+  $('kkpi').innerHTML = [[s.ons, 'vezes que o laser liga', 1], ['C ' + Math.round(s.cmin) + '…' + Math.round(s.cmax) + '°', 'curso do eixo C'], [turns.toFixed(2), 'voltas da placa'],
+    [(s.cut / 1000).toFixed(2) + ' m', 'corte (X/Y/Z)'], [s.pierce, 'piercings'], [res.lines.length, 'linhas']]
+    .map(x => '<div class="kpi' + (x[2] ? ' l' : '') + '"><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+  const w = res.warn.slice();
+  if (!s.hasC) w.unshift('Este programa não tem eixo C: a placa fica parada e só o cabeçote se move.');
+  $('kmsg').innerHTML = w.length ? '<div class="msg"><ul>' + w.slice(0, 6).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '<div class="msg ok"><b>Leitura sem avisos.</b> ' + res.segs.length + ' movimentos com eixo C.</div>';
+  const L = res.lines, mx = Math.min(L.length, 20000);
+  let h = '';
+  for (let i = 0; i < mx; i++) h += '<span' + (res.lineOn[i] ? ' class="lon"' : '') + '>' + (esc(L[i]) || ' ') + '</span>';
+  lst.innerHTML = h; curEl = null; lastLn = -1;
+  $('klt').textContent = 'Programa · ' + name;
+  $('kst').textContent = name + ' lido.';
+  rebuild();
+}
+
+/* ---------- cena ---------- */
+function M(c, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, metalness: .35, roughness: .55 }, o || {})); }
+function box(w, d, h, m, x, y, z) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, d, h), m); b.position.set(x, y, z); return b; }
+function cylX(r, l, m, x, y, z, seg) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg || 40), m); c.rotation.z = -Math.PI / 2; c.position.set(x, y, z); return c; }
+function cylZ(r, l, m, x, y, z) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 32), m); c.rotation.x = Math.PI / 2; c.position.set(x, y, z); return c; }
+
+function init() {
+  if (ok) return true;
+  if (!window.THREE) { $('kemp').hidden = false; $('kemp').textContent = 'A biblioteca 3D não carregou.'; return false; }
+  const cv = $('kc');
+  Rn = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+  Rn.setPixelRatio(Math.min(2, devicePixelRatio));
+  scene = new THREE.Scene();
+  cam = new THREE.PerspectiveCamera(38, 1, 1, 1e6); cam.up.set(0, 0, 1);
+  ctl = new THREE.OrbitControls(cam, cv); ctl.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3442, .75));
+  const d1 = new THREE.DirectionalLight(0xffffff, .75); d1.position.set(1, -1.4, 2); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0xffffff, .3); d2.position.set(-1, 1, .5); scene.add(d2);
+  new ResizeObserver(resize).observe(cv);
+  ok = true;
+  return true;
+}
+function resize() { if (!Rn) return; const cv = $('kc'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; Rn.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+
+/* ---------- material cortado: mapa de transparencia no tubo (u = volta, v = X) ---------- */
+function setupCut(R, t0, tl) {
+  if (cut && cut.tex) cut.tex.dispose();
+  const W = 2048, circ = 2 * Math.PI * R, H = Math.max(256, Math.min(4096, Math.round(tl * W / circ)));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const k = Math.max(.8, R * .03), tol = Math.max(3, R * .15), runs = [];
+  const ang = (q, ref) => { let th = Math.atan2(-q[1], q[2]); if (ref !== null) { while (th - ref > Math.PI) th -= 2 * Math.PI; while (th - ref < -Math.PI) th += 2 * Math.PI; } return th; };
+  let run = null, th = null;
+  steps.forEach((s, i) => {
+    const okc = s.t === 'cut' && Math.abs(Math.hypot(s.qa[1], s.qa[2]) - R) < tol && Math.abs(Math.hypot(s.qb[1], s.qb[2]) - R) < tol;
+    if (!okc) { if (run) runs.push(run); run = null; return; }
+    if (!run) { run = { segs: [], end: i }; th = ang(s.qa, null); }
+    const ta = th, tb = ang(s.qb, ta); th = tb;
+    run.segs.push({ i, a: [ta * R, t0 + tl - s.qa[0]], b: [tb * R, t0 + tl - s.qb[0]] });
+    run.end = i;
+  });
+  if (run) runs.push(run);
+  runs.forEach(r => {
+    const a = r.segs[0].a, b = r.segs[r.segs.length - 1].b, du = b[0] - a[0], dy = Math.abs(b[1] - a[1]), gap = Math.max(1, k * 3), turns = Math.round(du / circ);
+    if (dy > gap || Math.abs(du - turns * circ) > gap) return;
+    if (turns) { let sm = 0; r.segs.forEach(g => sm += g.a[1]); r.sep = sm / r.segs.length; }
+    else if (r.segs.length > 2) r.poly = r.segs.map(g => g.a);
+  });
+  cut = { cv, ctx: cv.getContext('2d'), tex: new THREE.CanvasTexture(cv), W, H, circ, tl, k, runs, done: -1, far: null };
+}
+function paintCut(to) {
+  if (!cut) return;
+  to = Math.floor(to);
+  if (to === cut.done) return;
+  const c = cut.ctx, C = cut.circ;
+  if (cut.done < 0 || to < cut.done) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, cut.W, cut.H); cut.done = 0; if (cut.far) cut.far.visible = true; }
+  c.setTransform(cut.W / C, 0, 0, cut.H / cut.tl, 0, 0);
+  c.fillStyle = c.strokeStyle = '#000'; c.lineWidth = cut.k; c.lineCap = c.lineJoin = 'round';
+  cut.runs.forEach(r => {
+    if (r.end < cut.done || r.segs[0].i >= to) return;
+    c.beginPath();
+    r.segs.forEach(g => { if (g.i < cut.done || g.i >= to) return; const sh = Math.floor(g.a[0] / C) * C; [-C, 0, C].forEach(o => { c.moveTo(g.a[0] - sh + o, g.a[1]); c.lineTo(g.b[0] - sh + o, g.b[1]); }); });
+    c.stroke();
+    if (r.end < to) {
+      if (r.poly) { const sh = Math.floor(r.poly.reduce((m, p) => Math.min(m, p[0]), 1e9) / C) * C; [-C, 0, C].forEach(o => { c.beginPath(); r.poly.forEach((p, j) => j ? c.lineTo(p[0] - sh + o, p[1]) : c.moveTo(p[0] - sh + o, p[1])); c.closePath(); c.fill(); }); }
+      else if (r.sep != null && r.sep > 0) { c.fillRect(-1, -1, C + 2, r.sep + 1); if (cut.far) cut.far.visible = false; }
+    }
+  });
+  cut.done = to; cut.tex.needsUpdate = true;
+}
+function rebuild() {
+  if (!res || !ok) return;
+  prepare();
+  [mach, rot].forEach(o => o && scene.remove(o));
+  const { R, cx, len, ay, az, w } = fit;
+  const mFrame = M(0xd6dbe1), mDark = M(0x3a4452, { roughness: .7 }), mBlue = M(0x2b62a8), mSteel = M(0xb4bcc6, { metalness: .45, roughness: .35 });
+  const mJaw = M(0x5d6672, { metalness: .6, roughness: .35 }), mTube = M(0xd3d9e0, { metalness: .25, roughness: .4, transparent: true, opacity: .8, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2, side: THREE.DoubleSide });
+  const Rc = Math.max(R * 1.7, R + 75), x0 = cx - 300, x1 = cx + len + 220 + Math.max(0, fit.dx), bedTop = az - Math.max(Rc, R + 120) - 40, wy = 520;
+  fit.gz = az + R + LB + 380; fit.bedTop = bedTop; fit.x0 = x0; fit.x1 = x1;
+  mach = new THREE.Group();
+  /* barramento, grelha e trilhos */
+  mach.add(box(x1 - x0 + 200, 2 * wy + 80, 140, mDark, (x0 + x1) / 2, ay, bedTop - 90));
+  for (let x = x0 + 60; x < x1 + 60; x += 45) mach.add(box(5, 2 * wy - 60, 50, mSteel, x, ay, bedTop - 25));
+  [-1, 1].forEach(s => mach.add(box(x1 - x0 + 200, 70, 90, mFrame, (x0 + x1) / 2, ay + s * (wy + 5), bedTop + 25)));
+  /* cabecote fixo da placa */
+  const hsH = az - bedTop + Rc * .7;
+  mach.add(box(200, Rc * 2 + 40, hsH, mFrame, cx - 200, ay, bedTop + hsH / 2));
+  mach.add(cylX(Rc * .75, 50, mBlue, cx - 105, ay, az));
+  /* apoio de roletes no fim do tubo */
+  const xs = cx + fit.dx + Math.max(120, len - 90), rr = Math.max(14, R * .35);
+  mach.add(box(70, 2 * (R + rr) + 60, az - R - bedTop - rr, mFrame, xs, ay, bedTop + (az - R - bedTop - rr) / 2));
+  [-1, 1].forEach(s => { const a = (-90 + s * 40) * D; mach.add(cylX(rr, 60, mSteel, xs, ay + (R + rr) * Math.cos(a), az + (R + rr) * Math.sin(a), 24)); });
+  /* portico X, carro Y, ariete Z */
+  gantry = new THREE.Group();
+  const gz = fit.gz;
+  gantry.add(box(150, 2 * wy + 140, 170, mFrame, 150, 0, gz + 85));
+  gantry.add(box(152, 2 * wy + 142, 30, mBlue, 150, 0, gz + 160));
+  [-1, 1].forEach(s => gantry.add(box(150, 90, gz - bedTop - 70, mFrame, 150, s * (wy + 5), bedTop + 70 + (gz - bedTop - 70) / 2)));
+  gantry.position.set(0, ay, 0);
+  carY = box(230, 210, 260, mFrame, 0, 0, gz + 85);
+  carY.add(box(232, 212, 26, mBlue, 0, 0, 110));
+  ram = box(120, 120, 1, mSteel, 0, 0, 0);
+  mach.add(gantry); mach.add(carY); mach.add(ram);
+  /* cabecote A/B */
+  headA = new THREE.Group(); headB = new THREE.Group();
+  headA.add(cylZ(58, 140, mFrame, 0, 0, 110));
+  headA.add(cylZ(60, 14, mBlue, 0, 0, 45));
+  [-1, 1].forEach(s => headA.add(box(70, 16, 90, mFrame, 0, s * 52, 15)));
+  const bj = new THREE.Mesh(new THREE.CylinderGeometry(34, 34, 120, 32), mDark); headA.add(bj);
+  headB.add(cylZ(30, 85, mFrame, 0, 0, -52));
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(17, 36, 32), M(0xd9e2ee, { metalness: .5, roughness: .3 }));
+  cone.rotation.x = -Math.PI / 2; cone.position.z = -LB + 21; headB.add(cone);
+  tipM = M(0xb87333, { metalness: .7, roughness: .3, emissive: 0x000000 });
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 12), tipM); tip.position.z = -LB + 3; headB.add(tip);
+  beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff5a3c }));
+  beam.rotation.x = Math.PI / 2; beam.position.z = -LB - 3; headB.add(beam);
+  glow = new THREE.Mesh(new THREE.SphereGeometry(6, 18, 12), new THREE.MeshBasicMaterial({ color: 0xff7a40, transparent: true, opacity: .5, depthWrite: false }));
+  glow.position.z = -LB; headB.add(glow);
+  headA.add(headB); mach.add(headA);
+  scene.add(mach);
+
+  /* placa + tubo + percurso giram juntos no eixo C */
+  rot = new THREE.Group(); rot.position.set(0, ay, az);
+  rot.add(cylX(Rc, 90, mSteel, cx - 45, 0, 0, 48));
+  rot.add(cylX(Rc * .45, 92, mDark, cx - 45, 0, 0));
+  const jh = Math.max(24, Rc - R - 8);
+  [90, 210, 330].forEach(a => {
+    const g = new THREE.Group(); g.rotation.x = a * D;
+    g.add(box(64, 30, jh, mJaw, cx + 18, 0, R + jh / 2));
+    g.add(box(34, 30, jh * .55, mJaw, cx + 66, 0, R + jh * .275));
+    g.add(box(90, 18, 10, mBlue, cx - 20, 0, Rc - 6));
+    rot.add(g);
+  });
+  const part = new THREE.Group(); part.position.x = fit.dx; part.rotation.x = fit.cs * fit.dc * D; rot.add(part);
+  const t0 = cx - 70, tl = len + 70;
+  setupCut(R, t0, tl);
+  mTube.alphaMap = cut.tex; mTube.alphaTest = .5;
+  part.add(cylX(R, tl, mTube, t0 + tl / 2, 0, 0, 64));
+  part.add(cylX(R - w, tl, M(0x8b949e, { metalness: .6, roughness: .45, side: THREE.BackSide, alphaMap: cut.tex, alphaTest: .5 }), t0 + tl / 2, 0, 0, 64));
+  [t0, t0 + tl].forEach(x => { const r = new THREE.Mesh(new THREE.RingGeometry(R - w, R, 64), M(0xb0b8c2, { side: THREE.DoubleSide })); r.rotation.y = Math.PI / 2; r.position.x = x; part.add(r); if (x !== t0) cut.far = r; });
+  part.add(box(tl, 2.2, 1.2, new THREE.MeshBasicMaterial({ color: 0xffd34d }), t0 + tl / 2, 0, R + .4));
+
+  /* percurso no referencial do tubo */
+  const pos = new Float32Array(n * 6), col = new Float32Array(n * 6), on = [], off = [];
+  let pv = false;
+  steps.forEach((s, i) => {
+    pos.set([...s.qa, ...s.qb], i * 6);
+    const c = COL[s.t] || COL.cut; col.set([...c, ...c], i * 6);
+    if (s.on && !pv) on.push(...s.qa); if (!s.on && pv) off.push(...s.qa); pv = s.on;
+  });
+  if (pv && n) off.push(...steps[n - 1].qb);
+  const pa = new THREE.BufferAttribute(pos, 3), g1 = new THREE.BufferGeometry();
+  g1.setAttribute('position', pa); g1.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  pathObj = new THREE.LineSegments(g1, new THREE.LineBasicMaterial({ vertexColors: true }));
+  const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', pa);
+  part.add(new THREE.LineSegments(g2, new THREE.LineBasicMaterial({ color: 0x9fb2c8, transparent: true, opacity: .25 })));
+  part.add(pathObj);
+  const pts = (a, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(a), 3)); return new THREE.Points(g, new THREE.PointsMaterial({ color: c, size: 7, sizeAttenuation: false })); };
+  part.add(pts(on, 0x3ddc84)); part.add(pts(off, 0xe6edf5));
+  const gr = Math.min(97, 153 - fit.dx);
+  if (gr < 35) $('kst').textContent = gr <= 0 ? 'A peça saiu das castanhas: reduza o avanço para fora da placa.' : 'Só ' + Math.round(gr) + ' mm da peça ficam presos nas castanhas.';
+  scene.add(rot);
+  showMachine();
+  $('ksl').max = n; $('ksl').value = n; lastOn = null; setPos(n);
+  view('fd');
+}
+function showMachine() { if (!mach) return; const v = $('kmq').checked; mach.children.forEach(o => { if (o !== headA) o.visible = v; }); }
+
+/* ---------- posicao ---------- */
+function tipNow() { const k = cur <= 0 ? 0 : Math.ceil(cur) - 1, s = steps[k]; if (!s) return null; const f = cur <= 0 ? 0 : (cur - Math.floor(cur) || 1), t = cur >= n ? 1 : f; return { s, t }; }
+function laser(on) {
+  beam.visible = glow.visible = on; tipM.emissive.setHex(on ? 0xff3a1a : 0);
+  if (on !== lastOn) { lastOn = on; $('klz').textContent = on ? 'LASER LIGADO' : 'LASER DESLIGADO'; $('klz').classList.toggle('on', on); }
+}
+function setPos(i) {
+  cur = Math.max(0, Math.min(n, i));
+  if (!pathObj) return;
+  pathObj.geometry.setDrawRange(0, Math.floor(cur) * 2);
+  paintCut(cur);
+  const k = tipNow(); if (!k) { laser(false); return; }
+  const { s, t } = k, L = (a, b) => a + (b - a) * t;
+  const p = [L(s.pa[0], s.pb[0]), L(s.pa[1], s.pb[1]), L(s.pa[2], s.pb[2])], A = L(s.aa, s.ab), B = L(s.ba, s.bb), C = L(s.ca, s.cb);
+  const [sa, sb] = asg(), a = A * sa * D, b = B * sb * D, v = [Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a), Math.cos(b)];
+  const g = fit.cs * fit.dc * D, cg = Math.cos(g), sg = Math.sin(g), ry = (y, z) => [y * cg - z * sg, y * sg + z * cg];
+  const r1 = ry(p[1] - fit.ay, p[2] - fit.az), pw = [p[0] + fit.dx, fit.ay + r1[0], fit.az + r1[1]], r2 = ry(v[1], v[2]), vw = [v[0], r2[0], r2[1]];
+  const ha = g ? Math.atan2(vw[1], vw[0]) : a, hb = g ? Math.acos(Math.max(-1, Math.min(1, vw[2]))) : b;
+  const pv = [pw[0] + vw[0] * LB, pw[1] + vw[1] * LB, pw[2] + vw[2] * LB];
+  rot.rotation.x = fit.cs * C * D;
+  headA.position.set(...pv); headA.rotation.set(0, 0, ha); headB.rotation.set(0, hb, 0);
+  const top = fit.gz + 215, bot = pv[2] + 180;
+  ram.position.set(pv[0], pv[1], (top + bot) / 2); ram.scale.z = Math.max(1, top - bot);
+  carY.position.set(pv[0], pv[1], fit.gz + 85); gantry.position.x = pv[0];
+  const tipV = new THREE.Vector3(...pw);
+  if (follow && prevTip) { const d = tipV.clone().sub(prevTip); cam.position.add(d); ctl.target.add(d); }
+  prevTip = tipV;
+  laser(!!s.on && cur > 0);
+  const nm = { rapid: 'rápido G00', feed: 'avanço sem laser', cut: 'corte' }[s.t];
+  $('khud').textContent = 'X ' + p[0].toFixed(3) + '   Y ' + p[1].toFixed(3) + '   Z ' + p[2].toFixed(3) + '\nA ' + A.toFixed(3) + '   B ' + B.toFixed(3) + '   C ' + C.toFixed(3) +
+    '\n' + nm + (s.t !== 'rapid' ? ' · F ' + Math.round(s.f) : '') + ' · tracer ' + (s.tr ? 'ON' : 'OFF') + ' · linha ' + (s.ln + 1);
+  if (s.ln !== lastLn) {
+    lastLn = s.ln; if (curEl) curEl.classList.remove('cur');
+    curEl = lst.children[s.ln];
+    if (curEl) { curEl.classList.add('cur'); const tp = curEl.offsetTop, h = lst.clientHeight; if (tp < lst.scrollTop + 20 || tp > lst.scrollTop + h - 40) lst.scrollTop = tp - h / 2; }
+  }
+}
+function view(v) {
+  if (!fit) return;
+  const c = new THREE.Vector3((fit.x0 + fit.x1) / 2, fit.ay, fit.az + 120), d = (fit.x1 - fit.x0) * .95 + 700;
+  const o = { fd: [.75, -1, .7], fe: [-.75, -1, .7], td: [.75, 1, .7], te: [-.75, 1, .7], xy: [0, -.001, 1], xz: [0, -1, .02], yz: [1, 0, .02] }[v];
+  const u = new THREE.Vector3(...o).normalize();
+  cam.position.copy(c).addScaledVector(u, d); ctl.target.copy(c); ctl.update(); prevTip = null;
+}
+function center() {
+  const k = tipNow(); if (!k) return;
+  const t = prevTip ? prevTip.clone() : new THREE.Vector3(...k.s.pb), dir = cam.position.clone().sub(ctl.target).normalize();
+  ctl.target.copy(t); cam.position.copy(t).addScaledVector(dir, Math.max(350, fit.od * 6)); ctl.update();
+}
+function advance(dt) {
+  let r = dt * +$('kvel').value;
+  while (r > 0 && cur < n) { const i = Math.floor(cur), T = steps[i].T, left = (1 - (cur - i)) * T; if (r >= left) { r -= left; cur = i + 1; } else { cur += r / T; r = 0; } }
+}
+function stop() { playing = false; $('kplay').textContent = '▶'; $('kplay').setAttribute('aria-label', 'Reproduzir'); }
+function loop(t) {
+  requestAnimationFrame(loop);
+  if ($('p-c6').hidden) { last = t; return; }
+  if (!ok) { if (!init()) return; resize(); if (!res) load(sampleC6(), 'exemplo: tubo D60 com eixo C'); }
+  if (playing) { advance(Math.min(.05, (t - last) / 1000)); if (cur >= n) { cur = n; stop(); } $('ksl').value = cur; setPos(cur); }
+  if (glow && glow.visible) glow.scale.setScalar(1 + .3 * Math.sin(t / 45) + .15 * Math.sin(t / 13));
+  ctl.update(); Rn.render(scene, cam); last = t;
+}
+requestAnimationFrame(loop);
+
+/* ---------- controles ---------- */
+$('ksl').step = 'any';
+$('ksl').oninput = () => { stop(); setPos(+$('ksl').value); };
+$('kplay').onclick = () => { if (!n) return; if (cur >= n) cur = 0; playing = !playing; $('kplay').textContent = playing ? '❚❚' : '▶'; $('kplay').setAttribute('aria-label', playing ? 'Pausar' : 'Reproduzir'); };
+document.querySelectorAll('#p-c6 [data-k]').forEach(b => b.onclick = () => view(b.dataset.k));
+$('kctr').onclick = center;
+$('kfol').onchange = () => { follow = $('kfol').checked; prevTip = null; if (follow) center(); };
+$('kmq').onchange = () => { P.mq = $('kmq').checked; sv(); showMachine(); };
+FIELDS.forEach(k => $('k' + k).addEventListener('change', () => { P[k] = $('k' + k).value; if (k !== 'cs' && k !== 'ay' && k !== 'az' && k !== 'w' && k !== 'dx' && k !== 'dc') { P.auto = false; $('kauto').checked = false; } sv(); rebuild(); }));
+$('kauto').onchange = () => { P.auto = $('kauto').checked; sv(); rebuild(); };
+lst.onclick = e => {
+  const sp = e.target.closest('span'); if (!sp || !res) return;
+  const i = [...lst.children].indexOf(sp), k = steps.findIndex(s => s.ln === i);
+  if (k < 0) { $('kst').textContent = 'A linha ' + (i + 1) + ' não tem movimento.'; return; }
+  stop(); setPos(k + 1); $('ksl').value = cur;
+};
+{
+  const dz = $('kdrop'), fi = $('kfile');
+  dz.onclick = () => fi.click();
+  dz.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } };
+  ['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('on'); }));
+  const rd = f => { const r = new FileReader(); r.onload = () => { $('kpaste').value = ''; load(String(r.result), f.name); }; r.readAsText(f, 'latin1'); };
+  dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) rd(f); });
+  fi.onchange = () => { if (fi.files[0]) rd(fi.files[0]); };
+  $('kgo').onclick = () => { const p = $('kpaste').value.trim(); if (p) load(p, 'texto colado'); else if (txt) load(txt, name); else $('kst').textContent = 'Escolha um arquivo NC ou cole o texto.'; };
+  $('kex').onclick = () => { P.auto = true; $('kauto').checked = true; sv(); load(sampleC6(), 'exemplo: tubo D60 com eixo C'); };
+  $('kuse').onclick = () => {
+    const l = $('lst'), t = l ? [...l.children].map(s => s.textContent).join('\n') : '';
+    if (!t.trim()) { $('kst').textContent = 'Abra um programa na aba Ler NC primeiro.'; return; }
+    load(t, (($('lstt') || {}).textContent || 'NC da aba Ler NC').replace(/^Programa · /, ''));
+  };
+}
+})();
+</script>
+<script>
+/* Layout personalizavel: paineis soltos, arrastaveis e redimensionaveis; altura das vistas 3D */
+(() => {
+const $ = id => document.getElementById(id), all = [];
+let zTop = 40;
+function mk(t, tip) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (tip) b.title = tip; return b; }
+function panelize(lb, key, o) {
+  if (!lb) return;
+  o = o || {};
+  const hd = o.nofloat ? null : lb.querySelector('.fph'), grow = o.grow || lb, K = 'mazak-lay-' + key, D0 = { fl: false, lock: false, x: null, y: 80, w: 380, h: 420, lh: 0 };
+  let st = Object.assign({}, D0);
+  try { Object.assign(st, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) {}
+  const sv = () => { try { localStorage.setItem(K, JSON.stringify(st)); } catch (e) {} };
+  lb.classList.add('fp');
+  ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].forEach(d => { if (o.nofloat && d !== 's') return; const z = document.createElement('div'); z.className = 'rz ' + d; z.dataset.d = d; z.title = d === 's' ? 'Arraste para mudar a altura' : ''; lb.appendChild(z); });
+  let bl = null, bf = null;
+  if (hd) { const g = document.createElement('div'); g.className = 'vw'; bl = mk('Travar', 'Travar o painel nesta posição'); bf = mk('Soltar', 'Soltar o painel para arrastar'); g.append(bl, bf); hd.appendChild(g); }
+  function place() {
+    const W = innerWidth, H = innerHeight;
+    st.w = Math.min(Math.max(260, st.w), W - 16); st.h = Math.min(Math.max(160, st.h), H - 16);
+    if (st.x === null) st.x = W - st.w - 16;
+    st.x = Math.min(Math.max(8, st.x), W - st.w - 8); st.y = Math.min(Math.max(8, st.y), H - st.h - 8);
+    Object.assign(lb.style, { left: st.x + 'px', top: st.y + 'px', width: st.w + 'px', height: st.h + 'px' });
+  }
+  function apply() {
+    lb.classList.toggle('float', st.fl); lb.classList.toggle('lock', st.fl && st.lock);
+    if (st.fl) { if (grow !== lb) { grow.style.height = ''; grow.style.maxHeight = ''; } place(); }
+    else {
+      ['left', 'top', 'width', 'height', 'zIndex'].forEach(p => lb.style[p] = '');
+      grow.style.height = st.lh ? st.lh + 'px' : ''; grow.style.maxHeight = st.lh ? 'none' : '';
+    }
+    if (bf) { bf.textContent = st.fl ? 'Encaixar' : 'Soltar'; bf.title = st.fl ? 'Voltar o painel para o lugar original' : 'Soltar o painel para arrastar'; }
+    if (bl) { bl.hidden = !st.fl; bl.textContent = st.lock ? 'Destravar' : 'Travar'; bl.setAttribute('aria-pressed', st.lock); }
+  }
+  if (bf) bf.onclick = () => {
+    if (!st.fl) { const r = lb.getBoundingClientRect(); st.x = r.left; st.y = Math.max(8, r.top); st.w = r.width; st.h = Math.min(r.height, innerHeight - 16); st.lock = false; }
+    st.fl = !st.fl; apply(); sv();
+  };
+  if (bl) bl.onclick = () => { st.lock = !st.lock; apply(); sv(); };
+  lb.addEventListener('pointerdown', () => { if (st.fl) lb.style.zIndex = ++zTop; });
+  lb.querySelectorAll(':scope > .rz').forEach(hz => hz.addEventListener('pointerdown', e => {
+    if (st.fl && st.lock) return;
+    e.preventDefault(); e.stopPropagation(); hz.setPointerCapture(e.pointerId);
+    const d = hz.dataset.d, s0 = { x: st.x, y: st.y, w: st.w, h: st.h, lh: grow.offsetHeight }, x0 = e.clientX, y0 = e.clientY;
+    const mv = ev => {
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!st.fl) { st.lh = Math.max(o.minh || 120, s0.lh + dy); grow.style.height = st.lh + 'px'; grow.style.maxHeight = 'none'; return; }
+      if (d.includes('e')) st.w = Math.max(260, s0.w + dx);
+      if (d.includes('w')) { const w = Math.max(260, s0.w - dx); st.x = s0.x + s0.w - w; st.w = w; }
+      if (d.includes('s')) st.h = Math.max(160, s0.h + dy);
+      if (d.includes('n')) { const hh = Math.max(160, s0.h - dy); st.y = s0.y + s0.h - hh; st.h = hh; }
+      place();
+    };
+    const up = () => { hz.removeEventListener('pointermove', mv); hz.removeEventListener('pointerup', up); hz.removeEventListener('pointercancel', up); sv(); };
+    hz.addEventListener('pointermove', mv); hz.addEventListener('pointerup', up); hz.addEventListener('pointercancel', up);
+  }));
+  if (hd) {
+    let drag = null;
+    hd.addEventListener('pointerdown', e => { if (!st.fl || st.lock || e.target.closest('button,input,select,textarea')) return; drag = { dx: e.clientX - st.x, dy: e.clientY - st.y }; hd.setPointerCapture(e.pointerId); e.preventDefault(); });
+    hd.addEventListener('pointermove', e => { if (!drag) return; st.x = e.clientX - drag.dx; st.y = e.clientY - drag.dy; place(); });
+    const end = () => { if (drag) { drag = null; sv(); } };
+    hd.addEventListener('pointerup', end); hd.addEventListener('pointercancel', end);
+  }
+  addEventListener('resize', () => { if (st.fl) place(); });
+  apply();
+  all.push({ reset() { st = Object.assign({}, D0); try { localStorage.removeItem(K); } catch (e) {} apply(); } });
+}
+panelize($('kbox1'), 'c6-prog');
+panelize($('kbox2'), 'c6-tubo');
+panelize($('kbox3'), 'c6-lista', { grow: $('klst') });
+panelize(document.querySelector('#p-c6 .cvw'), 'c6-vista', { nofloat: true, minh: 300 });
+panelize($('nbox1'), 'nc-arquivo');
+panelize(document.querySelector('#p-nc .cvw'), 'nc-vista', { nofloat: true, minh: 300 });
+panelize(document.querySelector('#p-sim .cvw'), 'sim-vista', { nofloat: true, minh: 300 });
+$('klay').onclick = () => all.forEach(p => p.reset());
+})();
+</script>
+</body>
+</html>
